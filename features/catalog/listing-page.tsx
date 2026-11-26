@@ -40,8 +40,8 @@ export function makeListingPage(type: MediaType) {
         type={type}
         filters={filters}
         basePath={sectionPath(ctx.region.key, section)}
-        title={ctx.t(`pages.${section}.title`)}
-        intro={ctx.t(`pages.${section}.description`)}
+        title={ctx.t(`pages.${section}.h1`)}
+        intro={ctx.t(`pages.${section}.intro`)}
         crumbs={[
           { name: ctx.t('nav.home'), href: homePath(ctx.region.key) },
           { name: ctx.t(`pages.${section}.title`), href: sectionPath(ctx.region.key, section) },

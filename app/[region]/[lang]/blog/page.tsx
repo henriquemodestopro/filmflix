@@ -31,7 +31,7 @@ export default async function BlogPage({ params }: Props) {
   const res = await listPublishedArticles(locale, 24);
   return (
     <>
-      <PageHeader title={t('pages.blog.title')} intro={t('pages.blog.description')} crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.blog.title'), href: sectionPath(r, 'blog') }]} />
+      <PageHeader title={t('pages.blog.h1')} intro={t('pages.blog.intro')} crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.blog.title'), href: sectionPath(r, 'blog') }]} />
       <div className="container-ff py-6">
         {!res.ok ? (
           <ErrorState title={t('states.errorTitle')} body={t('states.errorBody')} />

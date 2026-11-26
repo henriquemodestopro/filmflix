@@ -12,10 +12,21 @@ const L = (locale: string): Loc => (locale === 'pt-BR' ? 'pt-BR' : 'en-US');
 
 const STREAM: Monetization[] = ['subscription', 'free', 'ads'];
 
+/**
+ * Nome base do serviço, juntando planos do mesmo provedor:
+ * "Netflix Standard with Ads" → "Netflix", "Max Amazon Channel" continua separado (é outro canal).
+ */
+export function baseProviderName(name: string): string {
+  return name
+    .replace(/\s+(standard|basic|premium)?\s*with ads$/i, '')
+    .replace(/\s+(com anúncios|ads)$/i, '')
+    .trim();
+}
+
 /** Plataformas únicas por grupo (streaming x aluguel/compra), na ordem da fonte. */
 export function groupProviders(offers: OffersResult | null) {
   const ok = offers && offers.status === 'ok' ? offers.offers : [];
-  const uniq = (xs: string[]) => [...new Set(xs)];
+  const uniq = (xs: string[]) => [...new Set(xs.map(baseProviderName))];
   return {
     known: Boolean(offers && (offers.status === 'ok' || offers.status === 'empty')),
     stream: uniq(ok.filter((o) => STREAM.includes(o.monetization)).map((o) => o.providerName)),

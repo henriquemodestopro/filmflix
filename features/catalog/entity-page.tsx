@@ -6,7 +6,7 @@ import { resolvePageContext, type PageContext } from '@/lib/request-context';
 import { buildMetadata, withPage } from '@/lib/seo/metadata';
 import { genrePath, homePath, providerPath, sectionPath } from '@/lib/paths';
 import { tmdbImage } from '@/lib/images';
-import { REGIONS, type RegionKey } from '@/config/regions';
+import { REGIONS, enabledRegions, type RegionKey } from '@/config/regions';
 import { resolveUiLocale } from '@/lib/i18n';
 import type { MediaType } from '@/types/catalog';
 import { parseSlugId } from '@/utils/text';
@@ -63,7 +63,19 @@ export function makeEntityPage(kind: Kind) {
     const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name } : { provider: entity.name };
     const override = await getSeoOverride(kind, String(entity.id), ctx.region.key);
     const indexable = isIndexableListing(filters) && type === 'movie';
+    // hreflang recíproco: a mesma entidade (mesmo ID) nas outras regiões, com o slug no idioma de cada uma.
+    // Plataforma ausente em uma região não ganha alternate.
+    const alts: Partial<Record<RegionKey, string>> = {};
+    if (indexable && filters.page === 1) {
+      await Promise.all(
+        enabledRegions().map(async (r) => {
+          const e = r.key === ctx.region.key ? { error: false as const, name: entity.name } : await resolveEntity(kind, ctx, `x-${entity.id}`, type, r.key, resolveUiLocale(r.key, null));
+          if (e && !e.error) alts[r.key] = r.key === ctx.region.key ? canonical : pathFor(kind, r.key, e.name, entity.id);
+        }),
+      );
+    }
     return buildMetadata({
+      alternates: Object.keys(alts).length > 1 ? (r) => alts[r] ?? null : undefined,
       title: override?.metaTitle ?? withPage(ctx.t(`pages.${key}.itemSeoTitle`, vars), filters.page),
       absoluteTitle: true,
       description: override?.metaDescription ?? ctx.t(`pages.${key}.itemDescription`, vars),

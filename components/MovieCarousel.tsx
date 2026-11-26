@@ -5,6 +5,9 @@ import type { RegionKey } from '@/config/regions';
 import type { TranslateFn } from '@/lib/i18n';
 import type { SourceResult, Paged, TitleSummary } from '@/types/catalog';
 import { MovieCard } from './MovieCard';
+import { JsonLd } from './JsonLd';
+import { itemListJsonLd } from '@/lib/seo/jsonld';
+import { titlePath } from '@/lib/paths';
 import { ScrollRow } from './ScrollRow';
 import { EmptyState, SourceErrorState } from './states';
 
@@ -72,12 +75,16 @@ export function MovieCarousel({
 
 export function MovieGrid({ items, region, t, priorityCount = 0 }: { items: TitleSummary[]; region: RegionKey; t: TranslateFn; priorityCount?: number }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-      {items.map((item, i) => (
-        <li key={`${item.mediaType}-${item.id}`}>
-          <MovieCard item={item} region={region} t={t} priority={i < priorityCount} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* ItemList: dados estruturados da lista exibida (auditoria de SEO). */}
+      {items.length > 0 && <JsonLd data={itemListJsonLd(items.map((i) => ({ name: i.title, url: titlePath(region, i.mediaType, i.title, i.id) })))} />}
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        {items.map((item, i) => (
+          <li key={`${item.mediaType}-${item.id}`}>
+            <MovieCard item={item} region={region} t={t} priority={i < priorityCount} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

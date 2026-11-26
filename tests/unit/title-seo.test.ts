@@ -36,6 +36,12 @@ describe('SEO das páginas de título', () => {
     expect(titleMetaDescription(d, null, 'pt-BR', 'no Brasil')).toContain('veja as opções de streaming');
   });
 
+  it('junta planos do mesmo serviço ("Netflix Standard with Ads" → "Netflix")', () => {
+    const s = titleMetaDescription(d, offers([offer('Netflix', 'subscription'), offer('Netflix Standard with Ads', 'ads')]), 'pt-BR', 'no Brasil');
+    expect(s).toContain('está em Netflix.');
+    expect(s).not.toContain('with Ads');
+  });
+
   it('FAQ responde só com dados reais', () => {
     const faq = titleFaq(d, offers([offer('Netflix', 'subscription'), offer('Pluto TV', 'ads')]), 'pt-BR', 'no Brasil');
     const q = Object.fromEntries(faq.map((f) => [f.q, f.a]));

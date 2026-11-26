@@ -44,8 +44,8 @@ export default async function FreePage({ params, searchParams }: Props) {
         filters={parseFilters(sp)}
         basePath={base}
         preserveQuery={type === 'tv' ? { type: 'tv' } : undefined}
-        title={ctx.t('pages.free.title')}
-        intro={ctx.t('pages.free.description')}
+        title={ctx.t('pages.free.h1')}
+        intro={ctx.t('pages.free.intro')}
         crumbs={[{ name: ctx.t('nav.home'), href: homePath(r) }, { name: ctx.t('pages.free.title'), href: base }]}
         lock={{ monetization: true }}
         extraFilters={{ monetization: ['free', 'ads'] }}

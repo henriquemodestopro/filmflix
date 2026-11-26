@@ -29,8 +29,8 @@ export default async function PopularPage({ params }: Props) {
   return (
     <>
       <PageHeader
-        title={t('pages.popular.title')}
-        intro={`${t('pages.popular.description')} ${t('common.source')}: TMDB.`}
+        title={t('pages.popular.h1')}
+        intro={`${t('pages.popular.intro')} ${t('common.source')}: TMDB.`}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.popular.title'), href: sectionPath(r, 'popular') }]}
       />
       <MovieCarousel title={t('nav.movies')} href={sectionPath(r, 'movies')} result={movies} region={r} t={t} />

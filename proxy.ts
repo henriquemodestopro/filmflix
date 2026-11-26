@@ -80,7 +80,7 @@ export async function proxy(req: NextRequest) {
   if (second && !internalSection) {
     // Segmento desconhecido: deixa cair no 404 da aplicação
     const url = req.nextUrl.clone();
-    url.pathname = '/' + [first, lang, '__not-found__'].join('/');
+    url.pathname = '/' + [first, lang, 'not-found-route'].join('/');
     url.search = search;
     return NextResponse.rewrite(url);
   }

@@ -31,8 +31,8 @@ export default async function Top10Page({ params }: Props) {
   return (
     <>
       <PageHeader
-        title={t('pages.top10.title')}
-        intro={t('pages.top10.description')}
+        title={t('pages.top10.h1')}
+        intro={t('pages.top10.intro')}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.top10.title'), href: sectionPath(r, 'top-10') }]}
       >
         <p className="mt-3 max-w-3xl rounded-lg border border-line bg-bg-2 p-3 text-sm text-muted">

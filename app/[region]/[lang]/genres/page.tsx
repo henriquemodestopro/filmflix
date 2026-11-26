@@ -39,7 +39,7 @@ export default async function GenresPage({ params }: Props) {
   );
   return (
     <>
-      <PageHeader title={t('pages.genres.title')} intro={t('pages.genres.description')} crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.genres.title'), href: sectionPath(r, 'genres') }]} />
+      <PageHeader title={t('pages.genres.h1')} intro={t('pages.genres.intro')} crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.genres.title'), href: sectionPath(r, 'genres') }]} />
       {block(t('nav.movies'), movie)}
       {block(t('nav.tv'), tv)}
     </>

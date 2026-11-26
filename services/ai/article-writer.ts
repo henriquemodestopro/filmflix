@@ -186,7 +186,7 @@ REGRAS OBRIGATÓRIAS:
 1. Use SOMENTE os fatos do JSON FATOS. Não invente datas, prêmios, bilheteria, preços, curiosidades, citações, plataformas ou spoilers. Se um dado não existe nos fatos, não mencione.
 2. Disponibilidade muda: cite a data da consulta ("availabilityCheckedAt") ao falar de onde assistir. Nunca cite preços.
 3. Palavra-chave principal: "${opts.focusKeyword}". Use-a EXATAMENTE (mesmas palavras, na mesma ordem) no "metaTitle", na "metaDescription", na PRIMEIRA frase do corpo e no total entre 7 e 12 vezes no corpo (densidade de ~0,8% a 1,5%), distribuída de forma natural (subtítulos, introdução, conclusão e perguntas frequentes). Nunca repita de forma forçada: excesso de palavra-chave viola as políticas do Google e do AdSense.
-4. "metaTitle": entre 35 e 58 caracteres, contendo a palavra-chave. "metaDescription": entre 125 e 155 caracteres, contendo a palavra-chave, convidando ao clique.
+4. Escreva nomes de filmes, séries, pessoas e plataformas com as iniciais maiúsculas corretas (ex.: "Interestelar", "Netflix"), mesmo que a palavra-chave esteja em minúsculas. "metaTitle": entre 35 e 58 caracteres, contendo a palavra-chave. "metaDescription": entre 125 e 155 caracteres, contendo a palavra-chave, convidando ao clique.
 5. "body" em Markdown, com 700 a 1000 palavras, parágrafos curtos, subtítulos ## e ### (nunca # — o título já é o H1).
 6. No corpo, inclua o link interno [${facts.title}](${facts.links.titlePage}) e um link externo de fonte: [TMDB](${facts.links.source}). Links internos extras só podem ser os de "similar".
 7. "title": título do artigo (H1), atrativo, com a palavra-chave. "excerpt": resumo de 1–2 frases (máx. 300 caracteres). "coverAlt": texto alternativo descritivo da imagem de capa (do título). "tags": 3 a 6 tags curtas.${catRule}
@@ -196,7 +196,7 @@ MANDATORY RULES:
 1. Use ONLY the facts in the FACTS JSON. Do not invent dates, awards, box office, prices, trivia, quotes, platforms or spoilers. If a fact is missing, do not mention it.
 2. Availability changes: cite the check date ("availabilityCheckedAt") when discussing where to watch. Never mention prices.
 3. Focus keyword: "${opts.focusKeyword}". Use it VERBATIM (same words, same order) in "metaTitle", "metaDescription", the FIRST sentence of the body and 7–12 times in total in the body (density ~0.8%–1.5%), spread naturally (headings, intro, conclusion, FAQ). Never stuff it: keyword stuffing violates Google and AdSense policies.
-4. "metaTitle": 35–58 characters with the keyword. "metaDescription": 125–155 characters with the keyword, inviting the click.
+4. Capitalize titles, people and services properly (e.g. "Interstellar", "Netflix") even if the keyword is lowercase. "metaTitle": 35–58 characters with the keyword. "metaDescription": 125–155 characters with the keyword, inviting the click.
 5. "body" in Markdown, 700–1000 words, short paragraphs, ## and ### headings (never # — the title is the H1).
 6. In the body include the internal link [${facts.title}](${facts.links.titlePage}) and an external source link: [TMDB](${facts.links.source}). Extra internal links may only be the ones in "similar".
 7. "title": article H1 with the keyword. "excerpt": 1–2 sentence summary (max 300 chars). "coverAlt": descriptive alt text for the cover image. "tags": 3–6 short tags.${catRule}

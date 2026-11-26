@@ -35,8 +35,8 @@ export default async function NewReleasesPage({ params }: Props) {
   return (
     <>
       <PageHeader
-        title={t('pages.new.title')}
-        intro={t('pages.new.description')}
+        title={t('pages.new.h1')}
+        intro={t('pages.new.intro')}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.new.title'), href: sectionPath(r, 'new') }]}
       />
       <MovieCarousel title={`${t('pages.new.streaming')} — ${t('nav.movies')}`} note={t('home.streamingReleasesNote')} result={streamingMovies} region={r} t={t} />

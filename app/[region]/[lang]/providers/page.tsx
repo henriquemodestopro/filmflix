@@ -31,8 +31,8 @@ export default async function ProvidersPage({ params }: Props) {
   return (
     <>
       <PageHeader
-        title={t('pages.providers.title')}
-        intro={t('pages.providers.description')}
+        title={t('pages.providers.h1')}
+        intro={t('pages.providers.intro')}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.providers.title'), href: sectionPath(r, 'providers') }]}
       />
       <div className="container-ff py-6">
@@ -48,7 +48,7 @@ export default async function ProvidersPage({ params }: Props) {
                 <li key={p.id}>
                   <Link href={providerPath(r, p.name, p.id)} className="flex items-center gap-3 rounded-xl border border-line bg-card p-3 transition hover:border-accent">
                     {logo ? (
-                      <Image src={logo} alt="" width={40} height={40} unoptimized={skipOptimization(logo)} className="size-10 rounded-lg" />
+                      <Image src={logo} alt={`Logo ${p.name}`} width={40} height={40} unoptimized={skipOptimization(logo)} className="size-10 rounded-lg" />
                     ) : (
                       <span className="grid size-10 place-items-center rounded-lg bg-bg-2 text-xs font-bold" aria-hidden>{p.name.slice(0, 2)}</span>
                     )}

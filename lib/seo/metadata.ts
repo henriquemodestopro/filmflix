@@ -62,6 +62,14 @@ export function buildMetadata(i: BuildMetaInput): Metadata {
   };
 }
 
+/** Acrescenta " | Marca" só se o título final couber em `max` caracteres. */
+export function fitTitle(title: string, brand: string, max = 60): string {
+  const t = title.trim();
+  if (t.endsWith(`| ${brand}`)) return t;
+  const full = `${t} | ${brand}`;
+  return full.length <= max ? full : t;
+}
+
 /** Insere o número da página antes da marca: "Filmes … — 2 | FilmFlix". */
 export function withPage(title: string, page: number): string {
   if (page <= 1) return title;

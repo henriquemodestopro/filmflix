@@ -12,6 +12,16 @@ export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
   };
 }
 
+/** Lista de títulos exibida numa página de listagem (ItemList com URLs das páginas de título). */
+export function itemListJsonLd(items: { name: string; url: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: absoluteUrl(x.url), name: x.name })),
+  };
+}
+
 export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',

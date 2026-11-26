@@ -7,7 +7,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { enabledRegions } from '@/config/regions';
 import { resolveUiLocale } from '@/lib/i18n';
 import { resolvePageContext } from '@/lib/request-context';
-import { buildMetadata } from '@/lib/seo/metadata';
+import { buildMetadata, fitTitle } from '@/lib/seo/metadata';
 import { articleJsonLd } from '@/lib/seo/jsonld';
 import { articlePath, homePath, sectionPath } from '@/lib/paths';
 import { publicEnv } from '@/lib/env';
@@ -43,7 +43,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { ctx, article } = await load(props);
   const path = articlePath(ctx.region.key, article.slug);
   return buildMetadata({
-    title: article.metaTitle ?? article.title,
+    // A marca " | FilmFlix" só entra se couber em 60 caracteres (senão o Google corta o título).
+    title: fitTitle(article.metaTitle ?? article.title, publicEnv.siteName),
+    absoluteTitle: true,
     description: article.metaDescription ?? article.excerpt,
     path,
     region: ctx.region,
