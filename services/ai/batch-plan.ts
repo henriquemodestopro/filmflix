@@ -16,7 +16,25 @@ export interface BatchItem {
   focusKeyword: string;
 }
 
-export const BATCH_LIMITS = { maxGenres: 10, maxPerGenre: 20, maxTotal: 100, maxYearsBack: 10 } as const;
+/**
+ * Distribui N publicações em dias consecutivos, `perDay` por dia, a partir de `hour`
+ * (horário de Brasília) e espaçadas ao longo de ~12 h. Publicar aos poucos é mais seguro para SEO.
+ */
+export function scheduleSlots(count: number, perDay: number, startDate: string, hour: number): string[] {
+  const out: string[] = [];
+  const gapHours = Math.max(1, Math.floor(12 / perDay));
+  for (let i = 0; i < count; i++) {
+    const day = Math.floor(i / perDay);
+    const slot = i % perDay;
+    const d = new Date(`${startDate}T00:00:00-03:00`);
+    d.setUTCDate(d.getUTCDate() + day);
+    d.setUTCHours(d.getUTCHours() + hour + slot * gapHours);
+    out.push(d.toISOString());
+  }
+  return out;
+}
+
+export const BATCH_LIMITS ={ maxGenres: 10, maxPerGenre: 20, maxTotal: 100, maxYearsBack: 10 } as const;
 
 /** "Últimos N anos" inclui o ano atual: N=3 em 2026 → 2024–2026. */
 export function yearRange(yearsBack: number, now = new Date()): { from: number; to: number } {

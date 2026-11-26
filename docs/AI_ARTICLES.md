@@ -20,6 +20,25 @@ Quadro **"Gerar vários rascunhos por gênero"**. Exemplo: 5 gêneros × 10 arti
 
 Limites: até 10 gêneros, 20 por gênero e 100 por lote, além de 60 rascunhos por hora. Os planos gratuitos da Groq e do Gemini também têm cota diária. Se ela acabar, os itens ficam com erro e você continua no dia seguinte.
 
+## Categoria automática
+A IA escolhe, entre as categorias do banco (`article_categories`), a que melhor descreve o artigo escrito. Se ela não escolher uma válida, entra a categoria padrão do formato: Resenha e Vale a pena → Críticas, Onde assistir → Onde assistir, Parecidos → Recomendações.
+
+## Densidade da palavra-chave (0,3%–3%)
+- A IA recebe a meta de 7 a 12 ocorrências exatas no corpo (≈0,8%–1,5%), distribuídas de forma natural, longe dos limites.
+- A conta é a mesma do checklist: ocorrências exatas ÷ palavras do corpo.
+- Se ficar fora da faixa, o servidor pede uma correção à IA informando o número atual e a meta. No lote, o painel faz mais uma correção automática ("ajustando SEO…").
+- Na lista de artigos aparecem a **nota de SEO** e a **densidade** de cada um. O botão **Corrigir SEO com IA** refaz a correção, só em rascunhos gerados por IA.
+- A publicação em massa **recusa** artigos com densidade fora de 0,3%–3%.
+
+Excesso de palavra-chave ("keyword stuffing") viola as políticas de spam do Google, que o AdSense também segue. Por isso a meta fica no meio da faixa, e não no limite. Para o AdSense, o critério mais importante é o conteúdo ter valor próprio: textos automáticos sem revisão podem ser recusados como "conteúdo de baixo valor".
+
+## Publicação em massa
+Na lista de artigos, marque os rascunhos revisados (ou "selecionar todos" os aptos) e escolha:
+- **Aos poucos (recomendado):** N por dia a partir de uma data e horário (Brasília), espaçados ao longo do dia.
+- **Todos agora.**
+
+É obrigatório marcar "Confirmo que li e revisei". O banco registra quem revisou (`reviewed_by`). Os agendados são publicados pelo cron (`CRON_SECRET` + `SUPABASE_SECRET_KEY`). Sem cron, eles são publicados quando um administrador abre a tela de Artigos.
+
 ## Configuração (planos gratuitos)
 | Variável | Onde obter | Observação |
 |---|---|---|

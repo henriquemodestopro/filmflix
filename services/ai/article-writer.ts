@@ -135,29 +135,72 @@ const FORMAT_BRIEF: Record<ArticleLocale, Record<ArticleFormat, string>> = {
   },
 };
 
-export function buildPrompt(facts: ArticleFacts, opts: { focusKeyword: string; format: ArticleFormat; locale: ArticleLocale; siteName: string }) {
+export interface CategoryOption {
+  slug: string;
+  name: string;
+}
+
+/** Categoria padrão por formato, quando a IA não escolhe uma válida. */
+const FORMAT_CATEGORY: Record<ArticleFormat, string> = {
+  review: 'criticas',
+  'where-to-watch': 'onde-assistir',
+  guide: 'criticas',
+  similar: 'recomendacoes',
+};
+
+export function pickCategory(suggested: string | undefined, format: ArticleFormat, categories: CategoryOption[]): string | null {
+  const slugs = new Set(categories.map((c) => c.slug));
+  const s = (suggested ?? '').trim().toLowerCase();
+  if (slugs.has(s)) return s;
+  const fallback = FORMAT_CATEGORY[format];
+  return slugs.has(fallback) ? fallback : null;
+}
+
+/** Densidade = ocorrências exatas da palavra-chave ÷ palavras do corpo (mesma conta do checklist). */
+export function keywordStats(body: string, keyword: string): { hits: number; words: number; density: number } {
+  const kw = normalizeText(keyword);
+  const words = wordCount(body);
+  const hits = kw ? normalizeText(body).split(kw).length - 1 : 0;
+  return { hits, words, density: words ? hits / words : 0 };
+}
+
+/** Faixa aceita pelo checklist (0,3%–3%); a IA mira o meio (≈0,8%–1,5%) para ter folga. */
+export const DENSITY_MIN = 0.003;
+export const DENSITY_MAX = 0.03;
+export function isDensityOk(body: string, keyword: string): boolean {
+  const { density } = keywordStats(body, keyword);
+  return density > DENSITY_MIN && density < DENSITY_MAX;
+}
+
+export function buildPrompt(facts: ArticleFacts, opts: { focusKeyword: string; format: ArticleFormat; locale: ArticleLocale; siteName: string; categories?: CategoryOption[] }) {
   const pt = opts.locale === 'pt-BR';
+  const cats = (opts.categories ?? []).map((c) => `${c.slug} (${c.name})`).join(', ');
+  const catRule = cats
+    ? pt
+      ? `\n8. "category": escolha UM slug, o que melhor descreve o artigo escrito, entre: ${cats}.`
+      : `\n8. "category": pick ONE slug that best describes the article you wrote, from: ${cats}.`
+    : '';
   const system = pt
     ? `Você é redator editorial de SEO do site ${opts.siteName}, um guia independente de filmes e séries. Escreva em português do Brasil, texto original, natural e útil para o leitor (não para robôs).
 REGRAS OBRIGATÓRIAS:
 1. Use SOMENTE os fatos do JSON FATOS. Não invente datas, prêmios, bilheteria, preços, curiosidades, citações, plataformas ou spoilers. Se um dado não existe nos fatos, não mencione.
 2. Disponibilidade muda: cite a data da consulta ("availabilityCheckedAt") ao falar de onde assistir. Nunca cite preços.
-3. Palavra-chave principal: "${opts.focusKeyword}". Use-a exatamente (mesmas palavras) no "metaTitle", na "metaDescription", na PRIMEIRA frase do corpo e mais algumas vezes ao longo do texto (densidade entre 0,5% e 2,5%, sem repetir de forma forçada).
+3. Palavra-chave principal: "${opts.focusKeyword}". Use-a EXATAMENTE (mesmas palavras, na mesma ordem) no "metaTitle", na "metaDescription", na PRIMEIRA frase do corpo e no total entre 7 e 12 vezes no corpo (densidade de ~0,8% a 1,5%), distribuída de forma natural (subtítulos, introdução, conclusão e perguntas frequentes). Nunca repita de forma forçada: excesso de palavra-chave viola as políticas do Google e do AdSense.
 4. "metaTitle": entre 35 e 58 caracteres, contendo a palavra-chave. "metaDescription": entre 125 e 155 caracteres, contendo a palavra-chave, convidando ao clique.
 5. "body" em Markdown, com 700 a 1000 palavras, parágrafos curtos, subtítulos ## e ### (nunca # — o título já é o H1).
 6. No corpo, inclua o link interno [${facts.title}](${facts.links.titlePage}) e um link externo de fonte: [TMDB](${facts.links.source}). Links internos extras só podem ser os de "similar".
-7. "title": título do artigo (H1), atrativo, com a palavra-chave. "excerpt": resumo de 1–2 frases (máx. 300 caracteres). "coverAlt": texto alternativo descritivo da imagem de capa (do título). "tags": 3 a 6 tags curtas.
-Responda APENAS com JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"body":""}`
+7. "title": título do artigo (H1), atrativo, com a palavra-chave. "excerpt": resumo de 1–2 frases (máx. 300 caracteres). "coverAlt": texto alternativo descritivo da imagem de capa (do título). "tags": 3 a 6 tags curtas.${catRule}
+Responda APENAS com JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"category":"","body":""}`
     : `You are the editorial SEO writer for ${opts.siteName}, an independent movie and TV guide. Write in US English: original, natural, genuinely useful text for readers (not for robots).
 MANDATORY RULES:
 1. Use ONLY the facts in the FACTS JSON. Do not invent dates, awards, box office, prices, trivia, quotes, platforms or spoilers. If a fact is missing, do not mention it.
 2. Availability changes: cite the check date ("availabilityCheckedAt") when discussing where to watch. Never mention prices.
-3. Focus keyword: "${opts.focusKeyword}". Use it verbatim in "metaTitle", "metaDescription", the FIRST sentence of the body and a few more times (density 0.5%–2.5%, never stuffed).
+3. Focus keyword: "${opts.focusKeyword}". Use it VERBATIM (same words, same order) in "metaTitle", "metaDescription", the FIRST sentence of the body and 7–12 times in total in the body (density ~0.8%–1.5%), spread naturally (headings, intro, conclusion, FAQ). Never stuff it: keyword stuffing violates Google and AdSense policies.
 4. "metaTitle": 35–58 characters with the keyword. "metaDescription": 125–155 characters with the keyword, inviting the click.
 5. "body" in Markdown, 700–1000 words, short paragraphs, ## and ### headings (never # — the title is the H1).
 6. In the body include the internal link [${facts.title}](${facts.links.titlePage}) and an external source link: [TMDB](${facts.links.source}). Extra internal links may only be the ones in "similar".
-7. "title": article H1 with the keyword. "excerpt": 1–2 sentence summary (max 300 chars). "coverAlt": descriptive alt text for the cover image. "tags": 3–6 short tags.
-Reply ONLY with JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"body":""}`;
+7. "title": article H1 with the keyword. "excerpt": 1–2 sentence summary (max 300 chars). "coverAlt": descriptive alt text for the cover image. "tags": 3–6 short tags.${catRule}
+Reply ONLY with JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"category":"","body":""}`;
   const user = `${pt ? 'FORMATO' : 'FORMAT'}: ${FORMAT_BRIEF[opts.locale][opts.format]}
 
 ${pt ? 'FATOS' : 'FACTS'}:
@@ -172,13 +215,24 @@ const draftSchema = z.object({
   excerpt: z.string().trim().catch('').transform((s) => s.slice(0, 400)),
   coverAlt: z.string().trim().catch('').transform((s) => s.slice(0, 200)),
   tags: z.array(z.string().trim().min(1).max(40)).catch([]).transform((t) => t.slice(0, 6)),
+  category: z.string().trim().max(60).optional().catch(undefined),
   body: z.string().min(200).max(100_000),
 });
-export type AiArticleDraft = z.infer<typeof draftSchema> & { slug: string; focusKeyword: string; coverUrl: string | null };
+export type AiArticleDraft = Omit<z.infer<typeof draftSchema>, 'category'> & {
+  slug: string;
+  focusKeyword: string;
+  coverUrl: string | null;
+  /** Slug da categoria escolhida (validada contra a lista do banco). */
+  categorySlug: string | null;
+};
 
-/** Valida a resposta e aplica correções determinísticas (slug, links obrigatórios, H1 duplicado). */
-export function finalizeDraft(raw: unknown, facts: ArticleFacts, opts: { focusKeyword: string; locale: ArticleLocale; siteName: string }): AiArticleDraft {
-  const d = draftSchema.parse(raw);
+/** Valida a resposta e aplica correções determinísticas (slug, links obrigatórios, H1 duplicado, categoria). */
+export function finalizeDraft(
+  raw: unknown,
+  facts: ArticleFacts,
+  opts: { focusKeyword: string; locale: ArticleLocale; siteName: string; format?: ArticleFormat; categories?: CategoryOption[] },
+): AiArticleDraft {
+  const { category, ...d } = draftSchema.parse(raw);
   let body = d.body.replace(/\r\n/g, '\n').replace(/^#\s+.*\n+/, '').trim();
   const pt = opts.locale === 'pt-BR';
   if (!body.includes(`](${facts.links.titlePage})`)) {
@@ -205,6 +259,7 @@ export function finalizeDraft(raw: unknown, facts: ArticleFacts, opts: { focusKe
     slug: slugify(opts.focusKeyword, 75),
     focusKeyword: opts.focusKeyword,
     coverUrl: facts.cover.url,
+    categorySlug: opts.categories?.length ? pickCategory(category, opts.format ?? 'review', opts.categories) : null,
   };
 }
 
@@ -227,13 +282,13 @@ export function evaluateDraft(draft: AiArticleDraft, siteHost: string): { score:
 
 /** Mensagem objetiva para a IA corrigir o que falhou, com os números atuais. */
 export function buildRepairPrompt(draft: AiArticleDraft, failed: SeoCheck[], locale: ArticleLocale): string {
-  const kw = normalizeText(draft.focusKeyword);
-  const words = wordCount(draft.body);
-  const hits = kw ? normalizeText(draft.body).split(kw).length - 1 : 0;
+  const { hits, words, density } = keywordStats(draft.body, draft.focusKeyword);
+  const target = `${Math.max(3, Math.ceil(words * 0.008))}–${Math.max(4, Math.floor(words * 0.015))}`;
   const pt = locale === 'pt-BR';
+  const pct = (density * 100).toFixed(2);
   const stats = pt
-    ? `Situação atual: metaTitle ${draft.metaTitle.length} caracteres; metaDescription ${draft.metaDescription.length} caracteres; corpo ${words} palavras; a palavra-chave aparece ${hits} vez(es).`
-    : `Current state: metaTitle ${draft.metaTitle.length} chars; metaDescription ${draft.metaDescription.length} chars; body ${words} words; keyword appears ${hits} time(s).`;
+    ? `Situação atual: metaTitle ${draft.metaTitle.length} caracteres; metaDescription ${draft.metaDescription.length} caracteres; corpo ${words} palavras; a palavra-chave exata "${draft.focusKeyword}" aparece ${hits} vez(es) (densidade ${pct}%). Para ${words} palavras, use-a ${target} vezes.`
+    : `Current state: metaTitle ${draft.metaTitle.length} chars; metaDescription ${draft.metaDescription.length} chars; body ${words} words; the exact keyword "${draft.focusKeyword}" appears ${hits} time(s) (density ${pct}%). For ${words} words, use it ${target} times.`;
   const list = failed.map((c) => `- ${c.message[locale]}`).join('\n');
   const json = { title: draft.title, metaTitle: draft.metaTitle, metaDescription: draft.metaDescription, excerpt: draft.excerpt, coverAlt: draft.coverAlt, tags: draft.tags, body: draft.body };
   return `${pt ? 'Corrija o artigo abaixo para cumprir estes itens do checklist de SEO, mantendo todas as regras e os mesmos fatos:' : 'Fix the article below to meet these SEO checklist items, keeping every rule and the same facts:'}
@@ -247,9 +302,42 @@ ${JSON.stringify(json)}`;
  * Gera o rascunho: 1 chamada à IA + 1 correção opcional se sobrar tempo
  * (funções de hospedagem gratuita têm limite de duração).
  */
+type WriterOpts = {
+  focusKeyword: string;
+  format: ArticleFormat;
+  locale: ArticleLocale;
+  siteName: string;
+  siteHost: string;
+  categories?: CategoryOption[];
+  timeBudgetMs?: number;
+};
+
+/** Uma rodada de correção pela IA; devolve a versão melhor (nunca piora a pontuação). */
+export async function repairArticleDraft(
+  draft: AiArticleDraft,
+  facts: ArticleFacts,
+  opts: WriterOpts,
+  llm: LlmClient,
+): Promise<{ draft: AiArticleDraft; score: number; failed: SeoCheck[]; model: string | null }> {
+  const before = evaluateDraft(draft, opts.siteHost);
+  if (!before.failed.length) return { draft, ...before, model: null };
+  const prompt = buildPrompt(facts, opts);
+  const r = await llm({ system: prompt.system, user: buildRepairPrompt(draft, before.failed, opts.locale), timeoutMs: opts.timeBudgetMs ?? 22_000 });
+  const fixed = finalizeDraft(r.json, facts, opts);
+  // A categoria já escolhida é mantida se a correção não devolver uma.
+  if (!fixed.categorySlug) fixed.categorySlug = draft.categorySlug;
+  const after = evaluateDraft(fixed, opts.siteHost);
+  return after.score >= before.score ? { draft: fixed, ...after, model: r.model } : { draft, ...before, model: null };
+}
+
+/**
+ * Gera o rascunho: 1 chamada à IA + 1 correção opcional se sobrar tempo
+ * (funções de hospedagem gratuita têm limite de duração). Se a correção não couber,
+ * o painel pode pedir outra depois ("Corrigir SEO com IA").
+ */
 export async function writeArticleDraft(
   facts: ArticleFacts,
-  opts: { focusKeyword: string; format: ArticleFormat; locale: ArticleLocale; siteName: string; siteHost: string; timeBudgetMs?: number },
+  opts: WriterOpts,
   llm: LlmClient,
   now: () => number = Date.now,
 ): Promise<{ draft: AiArticleDraft; score: number; failed: SeoCheck[]; model: string }> {
@@ -263,10 +351,9 @@ export async function writeArticleDraft(
   const remaining = budget - (now() - started);
   if (failed.length && remaining > 8_000) {
     try {
-      const second = await llm({ system: prompt.system, user: buildRepairPrompt(draft, failed, opts.locale), timeoutMs: remaining });
-      const fixed = finalizeDraft(second.json, facts, opts);
-      const ev = evaluateDraft(fixed, opts.siteHost);
-      if (ev.score >= score) ({ draft, score, failed, model } = { draft: fixed, ...ev, model: second.model });
+      const r = await repairArticleDraft(draft, facts, { ...opts, timeBudgetMs: remaining }, llm);
+      ({ draft, score, failed } = r);
+      if (r.model) model = r.model;
     } catch {
       // Mantém o primeiro rascunho: a correção é um bônus, não um requisito.
     }

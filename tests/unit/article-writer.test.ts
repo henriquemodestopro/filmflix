@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, writeArticleDraft } from '@/services/ai/article-writer';
+import {
+  buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, isDensityOk, keywordStats, pickCategory, writeArticleDraft,
+} from '@/services/ai/article-writer';
 import { parseJsonLoose } from '@/services/ai/llm';
 import type { TitleDetails } from '@/types/catalog';
 import type { OffersResult } from '@/types/streaming';
@@ -114,6 +116,32 @@ describe('rascunhos de artigos com IA', () => {
     const d = finalizeDraft({ title: 'Interestelar', metaTitle: 'abc', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) }, facts, opts);
     const { failed } = evaluateDraft(d, opts.siteHost);
     expect(buildRepairPrompt(d, failed, 'pt-BR')).toContain('metaTitle 3 caracteres');
+  });
+
+  it('categoria: usa a escolhida pela IA se existir, senão a padrão do formato', () => {
+    const cats = [{ slug: 'criticas', name: 'Críticas' }, { slug: 'onde-assistir', name: 'Onde assistir' }, { slug: 'lancamentos', name: 'Lançamentos' }];
+    expect(pickCategory('lancamentos', 'review', cats)).toBe('lancamentos');
+    expect(pickCategory('inventada', 'review', cats)).toBe('criticas');
+    expect(pickCategory(undefined, 'where-to-watch', cats)).toBe('onde-assistir');
+    expect(pickCategory('x', 'similar', cats)).toBeNull();
+    const d = finalizeDraft({ title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], category: 'lancamentos', body: 'texto '.repeat(60) },
+      facts, { ...opts, format: 'review', categories: cats });
+    expect(d.categorySlug).toBe('lancamentos');
+  });
+
+  it('densidade: mesma conta do checklist (0,3%–3%)', () => {
+    const body = `${'palavra '.repeat(197)} onde assistir interestelar`; // 200 palavras, 1 ocorrência = 0,5%
+    expect(keywordStats(body, 'onde assistir interestelar')).toMatchObject({ hits: 1, words: 200 });
+    expect(isDensityOk(body, 'onde assistir interestelar')).toBe(true);
+    expect(isDensityOk('palavra '.repeat(500), 'onde assistir interestelar')).toBe(false);
+    expect(isDensityOk('onde assistir interestelar '.repeat(30), 'onde assistir interestelar')).toBe(false);
+  });
+
+  it('prompt de correção informa a meta de ocorrências da palavra-chave', () => {
+    const d = finalizeDraft({ title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(800) }, facts, opts);
+    const { failed } = evaluateDraft(d, opts.siteHost);
+    expect(failed.map((c) => c.id)).toContain('kw-density');
+    expect(buildRepairPrompt(d, failed, 'pt-BR')).toMatch(/use-a \d+–\d+ vezes/);
   });
 
   it('aceita JSON com cercas de código', () => {

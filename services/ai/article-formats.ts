@@ -11,7 +11,8 @@ export const FORMAT_LABELS: Record<ArticleFormat, string> = {
 
 const KEYWORDS: Record<'pt-BR' | 'en-US', Record<ArticleFormat, (t: string, type: 'movie' | 'tv') => string>> = {
   'pt-BR': {
-    review: (t) => `${t} resenha`,
+    // Frase natural de escrever no texto ("nesta resenha de interestelar"), ajuda a densidade sem forçar.
+    review: (t) => `resenha de ${t}`,
     'where-to-watch': (t) => `onde assistir ${t}`,
     guide: (t) => `vale a pena assistir ${t}`,
     similar: (t, type) => (type === 'tv' ? `séries parecidas com ${t}` : `filmes parecidos com ${t}`),

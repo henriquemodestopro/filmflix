@@ -18,8 +18,10 @@ import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { getStreamingService } from '@/services/streaming';
 import { generateJson, isAiConfigured } from '@/services/ai/llm';
-import { ARTICLE_FORMATS, buildArticleFacts, writeArticleDraft } from '@/services/ai/article-writer';
-import { BATCH_LIMITS, pickForGenre, yearRange, type BatchItem } from '@/services/ai/batch-plan';
+import {
+  ARTICLE_FORMATS, buildArticleFacts, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
+} from '@/services/ai/article-writer';
+import { BATCH_LIMITS, pickForGenre, scheduleSlots, yearRange, type BatchItem } from '@/services/ai/batch-plan';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
 
 export type ActionState = { ok: boolean; message: string; data?: unknown } | null;
@@ -353,51 +355,117 @@ async function aiPreflight(): Promise<{ userId: string } | { error: string }> {
   return { userId };
 }
 
-/** Gera e salva UM rascunho. Nunca publica: publicar exige revisão editorial (editor + banco). */
-async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string): Promise<{ id: string; score: number }> {
+/** Fatos reais do TMDB (detalhes + onde assistir) para um título. */
+async function loadArticleFacts(type: 'movie' | 'tv', tmdbId: number, locale: 'pt-BR' | 'en-US') {
+  const region = locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
+  const ctx = { region, language: region.contentLanguage };
+  const details = await getCatalog().details(type, tmdbId, ctx);
+  if (!details.ok) throw new Error('Título não encontrado na TMDB (confira o tipo e o ID).');
+  const offers = await getStreamingService()
+    .getOffers({ mediaType: type, tmdbId, apiRegion: region.apiRegion, currency: region.currency })
+    .catch(() => null);
+  return buildArticleFacts({ details: details.data, offers, region: region.key, regionName: region.name[locale], locale });
+}
+
+async function loadCategories(sb: SupabaseClient, locale: 'pt-BR' | 'en-US'): Promise<{ options: CategoryOption[]; ids: Map<string, number> }> {
+  const { data } = await sb.from('article_categories').select('id,slug,name_pt,name_en').order('id');
+  const rows = (data ?? []) as { id: number; slug: string; name_pt: string; name_en: string }[];
+  return {
+    options: rows.map((c) => ({ slug: c.slug, name: locale === 'pt-BR' ? c.name_pt : c.name_en })),
+    ids: new Map(rows.map((c) => [c.slug, c.id])),
+  };
+}
+
+const writerOpts = (p: { focusKeyword: string; format: ArticleFormat; locale: 'pt-BR' | 'en-US' }, categories: CategoryOption[]) => ({
+  focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host, categories,
+});
+
+/** Gera e salva UM rascunho com categoria. Nunca publica: publicar exige revisão editorial (editor + banco). */
+async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string): Promise<{ id: string; score: number; failed: string[] }> {
   if (!rateLimit(`ai-article:${userId}`, AI_HOURLY_LIMIT, 60 * 60_000).ok) {
     throw new Error(`Limite de ${AI_HOURLY_LIMIT} rascunhos por hora atingido. Tente mais tarde.`);
   }
-  const region = p.locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
-  const ctx = { region, language: region.contentLanguage };
-  const details = await getCatalog().details(p.type, p.tmdbId, ctx);
-  if (!details.ok) throw new Error('Título não encontrado na TMDB (confira o tipo e o ID).');
-  const offers = await getStreamingService()
-    .getOffers({ mediaType: p.type, tmdbId: p.tmdbId, apiRegion: region.apiRegion, currency: region.currency })
-    .catch(() => null);
-  const facts = buildArticleFacts({ details: details.data, offers, region: region.key, regionName: region.name[p.locale], locale: p.locale });
-  const { draft, score, failed, model } = await writeArticleDraft(
-    facts,
-    { focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host },
-    generateJson,
-  );
+  const admin = await getAdminSupabase();
+  if (!admin) throw new Error('Supabase não configurado');
+  const cats = await loadCategories(admin.sb, p.locale);
+  const facts = await loadArticleFacts(p.type, p.tmdbId, p.locale);
+  const { draft, score, failed, model } = await writeArticleDraft(facts, writerOpts(p, cats.options), generateJson);
 
   const id = await withAdmin('article.ai_draft', { type: 'article' }, async (sb) => {
-      const { data, error } = await sb.from('articles').insert({
-        author_id: userId, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
-      }).select('id').single();
-      if (error || !data) throw new Error(error?.message ?? 'insert failed');
-      // Slug único: se a palavra-chave já foi usada, acrescenta um sufixo curto.
-      let slug = draft.slug;
-      for (let i = 0; i < 3; i++) {
-        const { error: trErr } = await sb.from('article_translations').insert({
-          article_id: data.id, locale: p.locale, slug, title: draft.title, excerpt: draft.excerpt || null, body_markdown: draft.body,
-          cover_alt: draft.coverAlt || null, meta_title: draft.metaTitle || null, meta_description: draft.metaDescription || null,
-          focus_keyword: draft.focusKeyword, noindex: false,
-        });
-        if (!trErr) return data.id as string;
-        if (trErr.code !== '23505') {
-          await sb.from('articles').delete().eq('id', data.id);
-          throw new Error(trErr.message);
-        }
-        slug = `${draft.slug.slice(0, 68)}-${Math.random().toString(36).slice(2, 6)}`;
+    const { data, error } = await sb.from('articles').insert({
+      author_id: userId, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
+      category_id: draft.categorySlug ? cats.ids.get(draft.categorySlug) ?? null : null,
+      // Guarda a origem para "Corrigir SEO com IA" refazer os fatos depois.
+      related_titles: [{ type: p.type, tmdbId: p.tmdbId, format: p.format, ai: true }],
+    }).select('id').single();
+    if (error || !data) throw new Error(error?.message ?? 'insert failed');
+    // Slug único: se a palavra-chave já foi usada, acrescenta um sufixo curto.
+    let slug = draft.slug;
+    for (let i = 0; i < 3; i++) {
+      const { error: trErr } = await sb.from('article_translations').insert({
+        article_id: data.id, locale: p.locale, slug, title: draft.title, excerpt: draft.excerpt || null, body_markdown: draft.body,
+        cover_alt: draft.coverAlt || null, meta_title: draft.metaTitle || null, meta_description: draft.metaDescription || null,
+        focus_keyword: draft.focusKeyword, noindex: false,
+      });
+      if (!trErr) return data.id as string;
+      if (trErr.code !== '23505') {
+        await sb.from('articles').delete().eq('id', data.id);
+        throw new Error(trErr.message);
       }
-      await sb.from('articles').delete().eq('id', data.id);
-      throw new Error('Não foi possível gerar um slug único.');
-    });
-  logger.info('ai.article_draft', { model, score, failed: failed.map((c) => c.id) });
+      slug = `${draft.slug.slice(0, 68)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+    await sb.from('articles').delete().eq('id', data.id);
+    throw new Error('Não foi possível gerar um slug único.');
+  });
+  logger.info('ai.article_draft', { model, score, failed: failed.map((c) => c.id), category: draft.categorySlug });
   updateTag('articles');
-  return { id, score };
+  return { id, score, failed: failed.map((c) => c.id) };
+}
+
+/**
+ * "Corrigir SEO com IA": refaz os fatos do título de origem e pede à IA que ajuste
+ * o rascunho até cumprir o checklist (densidade, tamanhos, etc.). Só altera RASCUNHOS.
+ */
+export async function repairAiArticleAction(input: unknown): Promise<ActionState> {
+  try {
+    const p = z.object({ id: z.string().uuid(), locale: z.enum(['pt-BR', 'en-US']) }).parse(input);
+    const pre = await aiPreflight();
+    if ('error' in pre) return { ok: false, message: pre.error };
+    if (!rateLimit(`ai-article:${pre.userId}`, AI_HOURLY_LIMIT, 60 * 60_000).ok) return { ok: false, message: 'Limite por hora atingido. Tente mais tarde.' };
+    const admin = await getAdminSupabase();
+    if (!admin) return { ok: false, message: 'Supabase não configurado' };
+    const { data: a } = await admin.sb.from('articles').select('id,status,cover_url,category_id,related_titles,article_translations(*)').eq('id', p.id).maybeSingle();
+    if (!a) return { ok: false, message: 'Artigo não encontrado.' };
+    if (a.status !== 'draft') return { ok: false, message: 'Só rascunhos podem ser corrigidos automaticamente.' };
+    const origin = ((a.related_titles ?? []) as { type?: string; tmdbId?: number; format?: string; ai?: boolean }[]).find((r) => r.ai);
+    const tr = (a.article_translations as Record<string, string | null>[]).find((x) => x.locale === p.locale);
+    if (!origin || !tr || !tr.focus_keyword) return { ok: false, message: 'Este artigo não foi gerado por IA (ou falta a palavra-chave).' };
+    const format = (ARTICLE_FORMATS as readonly string[]).includes(origin.format ?? '') ? (origin.format as ArticleFormat) : 'review';
+    const type = origin.type === 'tv' ? 'tv' : 'movie';
+    const cats = await loadCategories(admin.sb, p.locale);
+    const facts = await loadArticleFacts(type, Number(origin.tmdbId), p.locale);
+    const current = {
+      title: tr.title ?? '', metaTitle: tr.meta_title ?? '', metaDescription: tr.meta_description ?? '', excerpt: tr.excerpt ?? '',
+      coverAlt: tr.cover_alt ?? '', tags: [], body: tr.body_markdown ?? '', slug: tr.slug ?? '', focusKeyword: tr.focus_keyword,
+      coverUrl: a.cover_url as string | null, categorySlug: null,
+    };
+    const opts = writerOpts({ focusKeyword: tr.focus_keyword, format, locale: p.locale }, cats.options);
+    const r = await repairArticleDraft(current, facts, opts, generateJson);
+    if (!r.model) return { ok: true, message: r.failed.length ? 'A IA não conseguiu melhorar; ajuste manualmente.' : 'Já cumpre o checklist.', data: { score: r.score, failed: r.failed.map((c) => c.id) } };
+    await withAdmin('article.ai_repair', { type: 'article', id: p.id }, async (sb) => {
+      const { error } = await sb.from('article_translations').update({
+        title: r.draft.title, body_markdown: r.draft.body, excerpt: r.draft.excerpt || null, cover_alt: r.draft.coverAlt || null,
+        meta_title: r.draft.metaTitle || null, meta_description: r.draft.metaDescription || null,
+      }).eq('article_id', p.id).eq('locale', p.locale);
+      if (error) throw new Error(error.message);
+      if (!a.category_id && r.draft.categorySlug) await sb.from('articles').update({ category_id: cats.ids.get(r.draft.categorySlug) ?? null }).eq('id', p.id);
+    });
+    updateTag('articles');
+    revalidatePath(`/admin/articles/${p.id}`);
+    return { ok: true, message: `Corrigido: SEO ${r.score}/100${r.failed.length ? ` (pendente: ${r.failed.map((c) => c.message['pt-BR']).join('; ')})` : ''}.`, data: { score: r.score, failed: r.failed.map((c) => c.id) } };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 /** Um rascunho a partir do formulário; abre direto no editor. */
@@ -483,6 +551,85 @@ export async function planAiBatchAction(input: unknown): Promise<ActionState> {
   } catch (e) {
     return fail(e);
   }
+}
+
+// ---------------- Publicação em massa ----------------
+const bulkPublishSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
+  mode: z.enum(['now', 'schedule']),
+  perDay: z.coerce.number().int().min(1).max(20).default(3),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  hour: z.coerce.number().int().min(0).max(23).default(9),
+  reviewed: z.literal(true),
+});
+
+/**
+ * Publica ou agenda vários RASCUNHOS de uma vez, após a confirmação de revisão do administrador.
+ * Pula artigos que não cumprem o mínimo (título, slug, palavra-chave e densidade 0,3%–3%).
+ */
+export async function bulkPublishArticlesAction(input: unknown): Promise<ActionState> {
+  try {
+    const parsed = bulkPublishSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, message: parsed.error.issues.some((i) => i.path[0] === 'reviewed') ? 'Confirme que revisou os artigos selecionados.' : 'Seleção inválida.' };
+    }
+    const p = parsed.data;
+    const { userId } = await requireAdminForAction();
+    const admin = await getAdminSupabase();
+    if (!admin) return { ok: false, message: 'Supabase não configurado' };
+    const { data } = await admin.sb.from('articles').select('id,status,article_translations(locale,title,slug,body_markdown,focus_keyword)').in('id', p.ids);
+    const rows = (data ?? []) as { id: string; status: string; article_translations: { locale: string; title: string; slug: string; body_markdown: string; focus_keyword: string | null }[] }[];
+    const ready: string[] = [];
+    const skipped: string[] = [];
+    for (const id of p.ids) {
+      const a = rows.find((r) => r.id === id);
+      if (!a || a.status !== 'draft') continue;
+      const trs = a.article_translations;
+      const bad = !trs.length || trs.some((t) => !t.title || !t.slug || !t.focus_keyword || !isDensityOk(t.body_markdown, t.focus_keyword));
+      if (bad) skipped.push(trs[0]?.title ?? id);
+      else ready.push(id);
+    }
+    if (!ready.length) return { ok: false, message: `Nenhum artigo apto. Corrija a densidade da palavra-chave (0,3%–3%) em: ${skipped.slice(0, 5).join('; ')}${skipped.length > 5 ? '…' : ''}` };
+
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const slots = p.mode === 'schedule' ? scheduleSlots(ready.length, p.perDay, p.startDate ?? tomorrow, p.hour) : [];
+    const now = new Date().toISOString();
+    await withAdmin(`article.bulk_${p.mode}`, { type: 'article', id: `${ready.length} artigos` }, async (sb) => {
+      for (let i = 0; i < ready.length; i++) {
+        const patch = p.mode === 'now'
+          ? { status: 'published', published_at: now, reviewed_by: userId }
+          : { status: 'scheduled', scheduled_at: slots[i], reviewed_by: userId };
+        const { error } = await sb.from('articles').update(patch).eq('id', ready[i]).eq('status', 'draft');
+        if (error) throw new Error(error.message);
+      }
+    });
+    updateTag('articles');
+    revalidatePath('/admin/articles');
+    const last = slots.at(-1)?.slice(0, 10);
+    const done = p.mode === 'now' ? `${ready.length} publicados.` : `${ready.length} agendados (${p.perDay} por dia, até ${last}).`;
+    return { ok: true, message: `${done}${skipped.length ? ` ${skipped.length} pulados por densidade/campos fora do padrão.` : ''}` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Publica os agendados vencidos usando a sessão do administrador (RLS), para quando
+ * o cron (CRON_SECRET + SUPABASE_SECRET_KEY) não estiver configurado.
+ */
+export async function publishDueScheduledArticles(): Promise<number> {
+  const ctx = await getAdminContext();
+  if (ctx.kind !== 'admin') return 0;
+  const admin = await getAdminSupabase();
+  if (!admin) return 0;
+  const { data } = await admin.sb.from('articles').select('id,scheduled_at').eq('status', 'scheduled').lte('scheduled_at', new Date().toISOString()).not('reviewed_by', 'is', null).limit(100);
+  let n = 0;
+  for (const a of (data ?? []) as { id: string; scheduled_at: string }[]) {
+    const { error } = await admin.sb.from('articles').update({ status: 'published', published_at: a.scheduled_at }).eq('id', a.id).eq('status', 'scheduled');
+    if (!error) n++;
+  }
+  if (n) updateTag('articles');
+  return n;
 }
 
 /** Pré-visualização sanitizada no servidor (evita levar o sanitizador ao bundle do cliente). */

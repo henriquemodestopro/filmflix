@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Layers } from 'lucide-react';
-import { generateAiBatchItemAction, planAiBatchAction } from '@/features/admin/actions';
+import { generateAiBatchItemAction, planAiBatchAction, repairAiArticleAction } from '@/features/admin/actions';
 import { ARTICLE_FORMATS, FORMAT_LABELS, type ArticleFormat } from '@/services/ai/article-formats';
 import type { BatchItem } from '@/services/ai/batch-plan';
 
@@ -66,6 +66,14 @@ export function AiBatchGenerator({ configured, genres }: { configured: boolean; 
         await sleep(WAIT_ON_LIMIT_MS);
         setWaitNote('');
         if (!stopRef.current) r = await generateAiBatchItemAction(payload).catch(() => null);
+      }
+      // Checklist incompleto (ex.: densidade da palavra-chave fora de 0,3%–3%): uma correção automática extra.
+      const created = r?.ok ? (r.data as { id: string; score: number; failed: string[] }) : null;
+      if (created?.failed.length && !stopRef.current) {
+        setStatus((s) => ({ ...s, [k]: { state: 'running', message: 'ajustando SEO…' } }));
+        await sleep(PAUSE_BETWEEN_MS);
+        const fix = await repairAiArticleAction({ id: created.id, locale }).catch(() => null);
+        if (fix?.ok) r = { ok: true, message: fix.message.split(' (')[0] ?? fix.message, data: created };
       }
       setStatus((s) => ({
         ...s,
@@ -159,7 +167,7 @@ export function AiBatchGenerator({ configured, genres }: { configured: boolean; 
                   </span>
                   <span className="shrink-0 text-right">
                     {s.state === 'pending' && <span className="text-muted">aguardando</span>}
-                    {s.state === 'running' && <span className="text-yellow-300">escrevendo…</span>}
+                    {s.state === 'running' && <span className="text-yellow-300">{s.message ?? 'escrevendo…'}</span>}
                     {s.state === 'ok' && s.id && <Link href={`/admin/articles/${s.id}?locale=${locale}&ai=1`} className="text-green-400 underline">{s.message} Revisar</Link>}
                     {s.state === 'error' && <span className="text-red-400">{s.message}</span>}
                   </span>

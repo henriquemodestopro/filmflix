@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEligible, pickForGenre, yearRange } from '@/services/ai/batch-plan';
+import { isEligible, pickForGenre, scheduleSlots, yearRange } from '@/services/ai/batch-plan';
 import { suggestKeyword } from '@/services/ai/article-formats';
 import type { TitleSummary } from '@/types/catalog';
 
@@ -31,7 +31,16 @@ describe('lote de rascunhos com IA', () => {
     expect(a.map((x) => x.tmdbId)).toEqual([1, 3]);
     const b = pickForGenre([t(1), t(3), t(5), t(6)], { ...base, genreId: 35, genreName: 'Comédia' });
     expect(b.map((x) => x.tmdbId)).toEqual([5, 6]);
-    expect(b[0]).toMatchObject({ genreName: 'Comédia', focusKeyword: 'filme 5 resenha' });
+    expect(b[0]).toMatchObject({ genreName: 'Comédia', focusKeyword: 'resenha de filme 5' });
+  });
+
+  it('agenda N por dia em dias consecutivos (horário de Brasília)', () => {
+    const s = scheduleSlots(7, 3, '2026-12-01', 9);
+    expect(s).toHaveLength(7);
+    expect(s[0]).toBe('2026-12-01T12:00:00.000Z'); // 09:00 BRT
+    expect(s[1]).toBe('2026-12-01T16:00:00.000Z'); // +4 h
+    expect(s[3]).toBe('2026-12-02T12:00:00.000Z'); // dia seguinte
+    expect(s[6]).toBe('2026-12-03T12:00:00.000Z');
   });
 
   it('palavra-chave sugerida é limpa e curta', () => {
