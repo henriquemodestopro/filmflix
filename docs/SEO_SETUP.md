@@ -40,3 +40,21 @@ Overrides por entidade/região (`seo_metadata`) via `/admin/seo` têm prioridade
 
 ## Checklist pós-lançamento
 Search Console (ver SEARCH_CONSOLE_SETUP.md), enviar sitemap, inspecionar URLs-chave, verificar cobertura de hreflang, Core Web Vitals (relatório de campo), links quebrados (relatórios + redirects).
+
+## Auditoria de SEO de 26/11/2026: o que foi aplicado
+| # | Item | Status |
+|---|---|---|
+| 1 | Conteúdo no HTML (sem "Loading…" oculto) | Feito: removido `loading.tsx` das rotas públicas |
+| 2 | Conteúdo original nas páginas de título | Feito em parte: description própria com plataformas reais, FAQ com dados reais, links para artigos (`related_titles`). Falta: resumo editorial humano nos 50–100 títulos mais buscados |
+| 3 | HTML da home | Feito: 10 títulos por carrossel, 2 seções viraram links, ícones leves (≈ 270 KB estimados, antes ≈ 820 KB) |
+| 4 | Sitemaps | Feito: `lastmod` real (banco/artigos; hoje só em listas dinâmicas), cobertura ampliada (populares + avaliados + em alta, 25 páginas), páginas de autor |
+| 5–6 | Títulos e descriptions das listagens, "no Brasil" | Feito: `pages.*.seoTitle/seoDescription`, `RegionConfig.nameIn` |
+| 7 | H1 visível na home | Feito |
+| 8 | Redirect da raiz | Feito: 308 fixo para /br (307 só com preferência salva em cookie); nunca por IP |
+| 9 | Blog/E-E-A-T | Feito: página de autor (`/br/autores/{slug}`), `author.url`/`sameAs` no JSON-LD. Preencha a bio real em `config/authors.ts` |
+| 10 | JSON-LD | Feito: `contentRating` e `WatchAction` (só com link direto oficial) |
+| 11 | Alt nos logos | Feito |
+| 12 | rel dos links | Feito: atribuição `noopener noreferrer`; afiliados `sponsored noopener noreferrer` |
+| 13 | x-default | Feito: aponta para /br |
+| 14 | /br/ → /br | Feito: 308 no proxy |
+| 15 | Monitoramento | Manual: Search Console, Bing Webmaster Tools e PageSpeed Insights |

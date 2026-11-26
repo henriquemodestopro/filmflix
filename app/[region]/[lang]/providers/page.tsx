@@ -13,10 +13,11 @@ export const revalidate = 86400;
 type Props = { params: Promise<{ region: string; lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { t, region, locale } = await resolvePageContext(params);
+  const { t, region } = await resolvePageContext(params);
   return buildMetadata({
-    title: t('pages.providers.title'),
-    description: t('pages.providers.description', { region: region.name[locale === 'pt-BR' ? 'pt-BR' : 'en-US'] }),
+    title: t('pages.providers.seoTitle'),
+    absoluteTitle: true,
+    description: t('pages.providers.seoDescription'),
     path: sectionPath(region.key, 'providers'),
     region,
     alternates: (r) => sectionPath(r, 'providers'),
@@ -24,14 +25,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProvidersPage({ params }: Props) {
-  const { t, region, locale, catalog: ctx } = await resolvePageContext(params);
+  const { t, region, catalog: ctx } = await resolvePageContext(params);
   const res = await getCatalog().providers('movie', ctx);
   const r = region.key;
   return (
     <>
       <PageHeader
         title={t('pages.providers.title')}
-        intro={t('pages.providers.description', { region: region.name[locale === 'pt-BR' ? 'pt-BR' : 'en-US'] })}
+        intro={t('pages.providers.description')}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.providers.title'), href: sectionPath(r, 'providers') }]}
       />
       <div className="container-ff py-6">

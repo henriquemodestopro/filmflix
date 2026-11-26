@@ -22,14 +22,17 @@ import { libraryHomeRows } from '@/features/omdb-import/home';
 
 export const revalidate = 3600;
 
+/** Títulos por carrossel na home (HTML leve). */
+const HOME_ROW = 10;
+
 type Params = { params: Promise<{ region: string; lang: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { region, t } = await resolvePageContext(params);
   return buildMetadata({
-    title: `FilmFlix — ${t('meta.slogan')}`,
+    title: t('pages.home.seoTitle'),
     absoluteTitle: true,
-    description: t('meta.description'),
+    description: t('pages.home.seoDescription'),
     path: homePath(region.key),
     region,
     alternates: (r) => homePath(r),
@@ -43,19 +46,17 @@ export default async function HomePage({ params }: Params) {
   // Modo OMDb: fileiras com os títulos importados pelo painel, organizados por categoria.
   const libraryRows = catalog.mode === 'omdb' ? await libraryHomeRows(ctx, r, t) : [];
 
-  const [showcase, trendingAll, trendingMovies, streamingNew, cinemas, trendingTv, free, topRated, genres, providers, articles, recent, ads] = await Promise.all([
+  const [showcase, trendingAll, trendingMovies, streamingNew, trendingTv, free, genres, providers, articles, recent, ads] = await Promise.all([
     catalog.showcase && libraryRows.length === 0 ? catalog.showcase(ctx) : null,
     catalog.trending('all', 'week', ctx),
     catalog.trending('movie', 'day', ctx),
     catalog.streamingReleases('movie', ctx),
-    catalog.nowPlaying(ctx),
     catalog.trending('tv', 'day', ctx),
     catalog.discover('movie', { ...DEFAULT_FILTERS, monetization: ['free', 'ads'] }, ctx),
-    catalog.topRated('movie', ctx),
     catalog.genres('movie', ctx),
     catalog.providers('movie', ctx),
     listPublishedArticles(locale, 6),
-    listRecentlyAddedTitles(locale, 20),
+    listRecentlyAddedTitles(locale, HOME_ROW),
     getActiveAds(r, 'home'),
   ]);
 
@@ -68,12 +69,14 @@ export default async function HomePage({ params }: Params) {
   return (
     <>
       <JsonLd data={websiteJsonLd(homePath(r), sectionPath(r, 'search'), locale)} />
-      <h1 className="sr-only">FilmFlix — {t('meta.slogan')}</h1>
       {hero.length > 0 ? <HeroCarousel items={hero} /> : <div className="h-8" />}
 
-      <section aria-labelledby="home-search" className="container-ff relative z-10 -mt-6 py-6">
+      <section aria-labelledby="home-h1" className="container-ff relative z-10 -mt-6 py-6">
         <div className="rounded-2xl border border-line bg-bg-2/90 p-5 backdrop-blur md:p-8">
-          <h2 id="home-search" className="mb-4 text-xl font-bold md:text-2xl">{t('home.searchTitle')}</h2>
+          {/* H1 visível com a palavra-chave principal da home (auditoria de SEO, item 7). */}
+          <h1 id="home-h1" className="text-2xl font-extrabold leading-tight md:text-4xl">{t('pages.home.h1')}</h1>
+          <p className="mb-4 mt-2 text-sm text-muted md:text-base">{t('pages.home.intro')}</p>
+          <h2 className="sr-only">{t('home.searchTitle')}</h2>
           <SearchBar size="lg" />
         </div>
       </section>
@@ -87,18 +90,28 @@ export default async function HomePage({ params }: Params) {
         </section>
       )}
 
-      {showcase && <MovieCarousel title={t('home.omdbShowcase')} note={t('home.omdbShowcaseNote')} result={showcase} region={r} t={t} />}
+      {showcase && <MovieCarousel title={t('home.omdbShowcase')} note={t('home.omdbShowcaseNote')} result={showcase} region={r} t={t} limit={HOME_ROW} favorite={false} />}
       {libraryRows.map((row) => (
-        <MovieCarousel key={row.key} title={row.title} note={row.note} href={row.href} result={row.result} region={r} t={t} />
+        <MovieCarousel key={row.key} title={row.title} note={row.note} href={row.href} result={row.result} region={r} t={t} limit={HOME_ROW} favorite={false} />
       ))}
-      {offered(trendingMovies) && <MovieCarousel title={t('home.trendingMovies')} href={withQuery(sectionPath(r, 'movies'), { sort: 'trending' })} result={trendingMovies} region={r} t={t} />}
-      {offered(streamingNew) && <MovieCarousel title={t('home.streamingReleases')} note={t('home.streamingReleasesNote')} href={sectionPath(r, 'new')} result={streamingNew} region={r} t={t} />}
-      {offered(cinemas) && <MovieCarousel title={t('home.cinemaReleases')} href={sectionPath(r, 'new')} result={cinemas} region={r} t={t} />}
+      {/* Home enxuta (auditoria de SEO, item 3): 10 títulos por carrossel; seções de menor
+          clique viram links para páginas próprias, que também ranqueiam. */}
+      {offered(trendingMovies) && <MovieCarousel title={t('home.trendingMovies')} href={withQuery(sectionPath(r, 'movies'), { sort: 'trending' })} result={trendingMovies} region={r} t={t} limit={HOME_ROW} favorite={false} />}
+      {offered(streamingNew) && <MovieCarousel title={t('home.streamingReleases')} note={t('home.streamingReleasesNote')} href={sectionPath(r, 'new')} result={streamingNew} region={r} t={t} limit={HOME_ROW} favorite={false} />}
       {between && <AdSlot placement="between-sections" slotId={between.slotId} device={between.device} className="container-ff" />}
-      {offered(trendingTv) && <MovieCarousel title={t('home.trendingTv')} href={withQuery(sectionPath(r, 'tv'), { sort: 'trending' })} result={trendingTv} region={r} t={t} />}
-      {offered(trendingAll) && <MovieCarousel title={t('home.top10')} note={t('home.top10Method')} href={sectionPath(r, 'top-10')} result={trendingAll} region={r} t={t} ranked limit={10} />}
-      {offered(free) && <MovieCarousel title={t('home.free')} href={sectionPath(r, 'free')} result={free} region={r} t={t} />}
-      {offered(topRated) && libraryRows.length === 0 && <MovieCarousel title={t('home.topRated')} href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} result={topRated} region={r} t={t} />}
+      {offered(trendingTv) && <MovieCarousel title={t('home.trendingTv')} href={withQuery(sectionPath(r, 'tv'), { sort: 'trending' })} result={trendingTv} region={r} t={t} limit={HOME_ROW} favorite={false} />}
+      {offered(trendingAll) && <MovieCarousel title={t('home.top10')} note={t('home.top10Method')} href={sectionPath(r, 'top-10')} result={trendingAll} region={r} t={t} ranked limit={10} favorite={false} />}
+      {offered(free) && <MovieCarousel title={t('home.free')} href={sectionPath(r, 'free')} result={free} region={r} t={t} limit={HOME_ROW} favorite={false} />}
+      <nav aria-labelledby="home-more" className="container-ff py-6">
+        <h2 id="home-more" className="section-title mb-4">{t('nav.explore')}</h2>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          <li><Link href={sectionPath(r, 'new')} className="chip">{t('home.cinemaReleases')}</Link></li>
+          <li><Link href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} className="chip">{t('home.topRated')}</Link></li>
+          <li><Link href={sectionPath(r, 'popular')} className="chip">{t('nav.popular')}</Link></li>
+          <li><Link href={sectionPath(r, 'providers')} className="chip">{t('nav.providers')}</Link></li>
+          <li><Link href={sectionPath(r, 'blog')} className="chip">{t('nav.blog')}</Link></li>
+        </ul>
+      </nav>
 
       {genres.ok && genres.data.length > 0 && (
         <section aria-labelledby="home-genres" className="container-ff py-6">

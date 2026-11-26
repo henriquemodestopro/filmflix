@@ -35,7 +35,7 @@ export function StreamingOfferCard({
   return (
     <div className="flex h-full items-center gap-3 rounded-xl border border-line bg-card p-3">
       {logo ? (
-        <Image src={logo} alt="" width={48} height={48} unoptimized={skipOptimization(logo)} className="size-12 shrink-0 rounded-lg" />
+        <Image src={logo} alt={offer.providerName} width={48} height={48} unoptimized={skipOptimization(logo)} className="size-12 shrink-0 rounded-lg" />
       ) : (
         <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-bg-2 text-sm font-bold" aria-hidden>{offer.providerName.slice(0, 2)}</span>
       )}

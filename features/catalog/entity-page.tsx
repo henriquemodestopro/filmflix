@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getCatalog } from '@/services/catalog';
 import { resolvePageContext, type PageContext } from '@/lib/request-context';
-import { buildMetadata } from '@/lib/seo/metadata';
+import { buildMetadata, withPage } from '@/lib/seo/metadata';
 import { genrePath, homePath, providerPath, sectionPath } from '@/lib/paths';
 import { tmdbImage } from '@/lib/images';
 import { REGIONS, type RegionKey } from '@/config/regions';
@@ -60,12 +60,12 @@ export function makeEntityPage(kind: Kind) {
   async function generateMetadata(props: EntityProps): Promise<Metadata> {
     const { ctx, type, entity, filters, canonical } = await load(kind, props);
     if (entity.error || !canonical) return { robots: { index: false } };
-    const regionName = ctx.region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'];
-    const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name, region: regionName } : { provider: entity.name, region: regionName };
+    const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name } : { provider: entity.name };
     const override = await getSeoOverride(kind, String(entity.id), ctx.region.key);
     const indexable = isIndexableListing(filters) && type === 'movie';
     return buildMetadata({
-      title: override?.metaTitle ?? ctx.t(`pages.${key}.item`, vars),
+      title: override?.metaTitle ?? withPage(ctx.t(`pages.${key}.itemSeoTitle`, vars), filters.page),
+      absoluteTitle: true,
       description: override?.metaDescription ?? ctx.t(`pages.${key}.itemDescription`, vars),
       path: filters.page > 1 && indexable ? `${canonical}?page=${filters.page}` : canonical,
       region: ctx.region,
@@ -81,8 +81,7 @@ export function makeEntityPage(kind: Kind) {
       const { SourceErrorState } = await import('@/components/states');
       return <div className="container-ff py-16"><SourceErrorState error={entity.error ? entity.kind : 'unavailable'} t={t} /></div>;
     }
-    const regionName = region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'];
-    const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name, region: regionName } : { provider: entity.name, region: regionName };
+    const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name } : { provider: entity.name };
     const logo = tmdbImage(entity.logo, 'w92');
     return (
       <>

@@ -25,10 +25,12 @@ export interface TitleCardProps {
   priority?: boolean;
   rank?: number;
   providers?: string[];
+  /** Botão de favorito no card. Desligado nos carrosséis da home para manter o HTML leve. */
+  favorite?: boolean;
 }
 
 /** Card de filme/série (MovieCard e TVShowCard compartilham o layout). */
-export function MovieCard({ item, region, t, priority, rank, providers }: TitleCardProps) {
+export function MovieCard({ item, region, t, priority, rank, providers, favorite = true }: TitleCardProps) {
   const href = titlePath(region, item.mediaType, item.title, item.id);
   const typeLabel = item.mediaType === 'movie' ? t('common.movie') : t('common.tv');
   return (
@@ -56,9 +58,11 @@ export function MovieCard({ item, region, t, priority, rank, providers }: TitleC
         <RatingBadge value={item.rating} source={item.ratingSource} />
       </div>
       {providers && providers.length > 0 && <p className="mt-0.5 line-clamp-1 text-xs text-muted">{providers.join(' · ')}</p>}
-      <div className="absolute right-2 top-2 opacity-100 md:opacity-0 md:transition md:group-hover:opacity-100 md:focus-within:opacity-100">
-        <FavoriteButton compact item={{ id: item.id, type: item.mediaType, title: item.title, posterPath: item.posterPath, year: item.year }} />
-      </div>
+      {favorite && (
+        <div className="absolute right-2 top-2 opacity-100 md:opacity-0 md:transition md:group-hover:opacity-100 md:focus-within:opacity-100">
+          <FavoriteButton compact item={{ id: item.id, type: item.mediaType, title: item.title, posterPath: item.posterPath, year: item.year }} />
+        </div>
+      )}
     </article>
   );
 }

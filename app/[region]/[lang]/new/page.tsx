@@ -10,10 +10,11 @@ export const revalidate = 3600;
 type Props = { params: Promise<{ region: string; lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { t, region, locale } = await resolvePageContext(params);
+  const { t, region } = await resolvePageContext(params);
   return buildMetadata({
-    title: t('pages.new.title'),
-    description: t('pages.new.description', { region: region.name[locale === 'pt-BR' ? 'pt-BR' : 'en-US'] }),
+    title: t('pages.new.seoTitle'),
+    absoluteTitle: true,
+    description: t('pages.new.seoDescription'),
     path: sectionPath(region.key, 'new'),
     region,
     alternates: (r) => sectionPath(r, 'new'),
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Lançamentos: cinemas (now_playing/upcoming da região) separados de streaming. */
 export default async function NewReleasesPage({ params }: Props) {
-  const { t, region, locale, catalog: ctx } = await resolvePageContext(params);
+  const { t, region, catalog: ctx } = await resolvePageContext(params);
   const c = getCatalog();
   const [streamingMovies, streamingTv, cinemas, upcoming] = await Promise.all([
     c.streamingReleases('movie', ctx),
@@ -35,7 +36,7 @@ export default async function NewReleasesPage({ params }: Props) {
     <>
       <PageHeader
         title={t('pages.new.title')}
-        intro={t('pages.new.description', { region: region.name[locale === 'pt-BR' ? 'pt-BR' : 'en-US'] })}
+        intro={t('pages.new.description')}
         crumbs={[{ name: t('nav.home'), href: homePath(r) }, { name: t('pages.new.title'), href: sectionPath(r, 'new') }]}
       />
       <MovieCarousel title={`${t('pages.new.streaming')} — ${t('nav.movies')}`} note={t('home.streamingReleasesNote')} result={streamingMovies} region={r} t={t} />

@@ -1,5 +1,8 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import type { Metadata } from 'next';
+import { AUTHOR_PROFILES } from '@/config/authors';
+import { slugify } from '@/utils/text';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { enabledRegions } from '@/config/regions';
 import { resolveUiLocale } from '@/lib/i18n';
@@ -64,6 +67,8 @@ export default async function ArticlePage(props: Props) {
   const ads = await getActiveAds(r, 'article');
   const inArticle = adFor(ads, 'article');
   const html = renderMarkdown(article.bodyMarkdown, new URL(publicEnv.siteUrl).host);
+  const authorSlug = slugify(article.author);
+  const authorPath = sectionPath(r, 'authors', authorSlug);
   return (
     <article className="container-ff max-w-3xl py-6">
       <JsonLd
@@ -75,6 +80,8 @@ export default async function ArticlePage(props: Props) {
           datePublished: article.publishedAt,
           dateModified: article.updatedAt,
           author: article.author,
+          authorUrl: authorPath,
+          authorSameAs: AUTHOR_PROFILES[authorSlug]?.sameAs,
           lang: locale,
         })}
       />
@@ -83,7 +90,7 @@ export default async function ArticlePage(props: Props) {
         <h1 className="text-3xl font-extrabold leading-tight md:text-5xl">{article.title}</h1>
         {article.excerpt && <p className="mt-3 text-lg text-muted">{article.excerpt}</p>}
         <p className="mt-4 text-sm text-muted">
-          {t('pages.blog.by', { author: article.author })} ·{' '}
+          <Link href={authorPath} rel="author" className="underline hover:text-white">{t('pages.blog.by', { author: article.author })}</Link> ·{' '}
           <time dateTime={article.publishedAt}>{t('pages.blog.published', { date: formatDate(article.publishedAt, locale) ?? '' })}</time>
           {article.updatedAt > article.publishedAt && (
             <> · <time dateTime={article.updatedAt}>{t('pages.blog.updated', { date: formatDate(article.updatedAt, locale) ?? '' })}</time></>

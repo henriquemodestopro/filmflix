@@ -122,6 +122,37 @@ export const getPublishedArticle = unstable_cache(
   { revalidate: 300, tags: ['articles'] },
 );
 
+/** Artigos publicados de um autor (página de autor). Sem nome definido, o autor é "FilmFlix". */
+export const listArticlesByAuthor = unstable_cache(
+  async (locale: string, authorName: string): Promise<ArticleSummary[]> => {
+    const sb = getPublicSupabase();
+    if (!sb) return [];
+    let q = sb
+      .from('articles')
+      .select(SELECT)
+      .eq('status', 'published')
+      .lte('published_at', new Date().toISOString())
+      .eq('article_translations.locale', locale);
+    q = authorName === 'FilmFlix' ? q.or('author_name.is.null,author_name.eq.FilmFlix') : q.eq('author_name', authorName);
+    const { data } = await q.order('published_at', { ascending: false }).limit(60);
+    return ((data ?? []) as unknown as Row[]).map((r) => toArticle(r, locale)).filter((a): a is Article => !!a);
+  },
+  ['articles-by-author'],
+  { revalidate: 600, tags: ['articles'] },
+);
+
+/** Nomes de autores com artigo publicado (para resolver o slug da página de autor e o sitemap). */
+export const listAuthorNames = unstable_cache(
+  async (): Promise<string[]> => {
+    const sb = getPublicSupabase();
+    if (!sb) return [];
+    const { data } = await sb.from('articles').select('author_name').eq('status', 'published').lte('published_at', new Date().toISOString()).limit(2000);
+    return [...new Set(((data ?? []) as { author_name: string | null }[]).map((r) => r.author_name ?? 'FilmFlix'))];
+  },
+  ['article-authors'],
+  { revalidate: 600, tags: ['articles'] },
+);
+
 /** Artigos que citam um título (para a página do título). */
 export const listArticlesForTitle = unstable_cache(
   async (locale: string, type: 'movie' | 'tv', id: number): Promise<ArticleSummary[]> => {

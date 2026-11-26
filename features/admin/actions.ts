@@ -23,6 +23,7 @@ import {
 } from '@/services/ai/article-writer';
 import { BATCH_LIMITS, pickForGenre, scheduleSlots, yearRange, type BatchItem } from '@/services/ai/batch-plan';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
+import { DEFAULT_AUTHOR_NAME } from '@/config/authors';
 
 export type ActionState = { ok: boolean; message: string; data?: unknown } | null;
 
@@ -393,10 +394,11 @@ async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string)
 
   const id = await withAdmin('article.ai_draft', { type: 'article' }, async (sb) => {
     const { data, error } = await sb.from('articles').insert({
-      author_id: userId, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
+      author_id: userId, author_name: DEFAULT_AUTHOR_NAME, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
       category_id: draft.categorySlug ? cats.ids.get(draft.categorySlug) ?? null : null,
       // Guarda a origem para "Corrigir SEO com IA" refazer os fatos depois.
-      related_titles: [{ type: p.type, tmdbId: p.tmdbId, format: p.format, ai: true }],
+      // `id` é o formato lido pela página do título ("Artigos relacionados").
+      related_titles: [{ type: p.type, id: p.tmdbId, tmdbId: p.tmdbId, format: p.format, ai: true }],
     }).select('id').single();
     if (error || !data) throw new Error(error?.message ?? 'insert failed');
     // Slug único: se a palavra-chave já foi usada, acrescenta um sufixo curto.
@@ -628,7 +630,16 @@ export async function publishDueScheduledArticles(): Promise<number> {
     const { error } = await admin.sb.from('articles').update({ status: 'published', published_at: a.scheduled_at }).eq('id', a.id).eq('status', 'scheduled');
     if (!error) n++;
   }
-  if (n) updateTag('articles');
+  // Corrige artigos de IA antigos, salvos sem `id` em related_titles (a página do título não os encontrava).
+  const { data: legacy } = await admin.sb.from('articles').select('id,related_titles').contains('related_titles', [{ ai: true }]).limit(500);
+  let fixed = 0;
+  for (const a of (legacy ?? []) as { id: string; related_titles: { id?: number; tmdbId?: number }[] }[]) {
+    if (a.related_titles.every((r) => r.id != null || r.tmdbId == null)) continue;
+    const related = a.related_titles.map((r) => (r.id == null && r.tmdbId != null ? { ...r, id: r.tmdbId } : r));
+    const { error } = await admin.sb.from('articles').update({ related_titles: related }).eq('id', a.id);
+    if (!error) fixed++;
+  }
+  if (n || fixed) updateTag('articles');
   return n;
 }
 

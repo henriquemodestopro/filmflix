@@ -48,7 +48,7 @@ export function ProviderFilter({ providers, max = 18 }: { providers: WatchProvid
             <li key={p.id}>
               <button type="button" aria-pressed={on} onClick={() => toggle(p)} className="chip pl-1.5">
                 {logo ? (
-                  <Image src={logo} alt="" width={24} height={24} unoptimized={skipOptimization(logo)} className="size-6 rounded-md" />
+                  <Image src={logo} alt={`Logo ${p.name}`} width={24} height={24} unoptimized={skipOptimization(logo)} className="size-6 rounded-md" />
                 ) : (
                   <span className="grid size-6 place-items-center rounded-md bg-card text-[10px] font-bold" aria-hidden>{p.name.slice(0, 2)}</span>
                 )}

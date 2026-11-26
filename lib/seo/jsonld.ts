@@ -2,6 +2,7 @@ import { publicEnv } from '@/lib/env';
 import { absoluteUrl } from '@/lib/paths';
 import { tmdbImage } from '@/lib/images';
 import type { TitleDetails } from '@/types/catalog';
+import type { StreamingOffer } from '@/types/streaming';
 
 export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
   return {
@@ -36,8 +37,36 @@ export function websiteJsonLd(regionHome: string, searchPath: string, lang: stri
   };
 }
 
+const WATCH_CATEGORY: Record<string, string> = { subscription: 'subscription', free: 'free', ads: 'free', rent: 'rental', buy: 'purchase' };
+
+/**
+ * WatchAction somente para ofertas com link DIRETO e oficial da plataforma
+ * (links agregadores não são "assistir" e não entram).
+ */
+export function watchActions(offers: StreamingOffer[], apiRegion: string) {
+  const seen = new Set<string>();
+  return offers
+    .filter((o) => o.urlKind === 'direct' && o.url && /^https:\/\//.test(o.url))
+    .filter((o) => (seen.has(o.url!) ? false : (seen.add(o.url!), true)))
+    .slice(0, 10)
+    .map((o) => ({
+      '@type': 'WatchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: o.url,
+        actionPlatform: ['http://schema.org/DesktopWebPlatform', 'http://schema.org/MobileWebPlatform'],
+      },
+      expectsAcceptanceOf: {
+        '@type': 'Offer',
+        category: WATCH_CATEGORY[o.monetization] ?? 'subscription',
+        eligibleRegion: { '@type': 'Country', name: apiRegion },
+        seller: { '@type': 'Organization', name: o.providerName },
+      },
+    }));
+}
+
 /** Movie / TVSeries. Só inclui campos que existem — nada inventado. */
-export function titleJsonLd(d: TitleDetails, url: string, lang: string) {
+export function titleJsonLd(d: TitleDetails, url: string, lang: string, opts: { offers?: StreamingOffer[]; apiRegion?: string } = {}) {
   const image = tmdbImage(d.posterPath, 'w500');
   const base: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -67,12 +96,36 @@ export function titleJsonLd(d: TitleDetails, url: string, lang: string) {
       ...(d.releaseDate ? { uploadDate: d.releaseDate } : {}),
     };
   }
+  if (d.certification) base.contentRating = d.certification;
+  const actions = opts.offers && opts.apiRegion ? watchActions(opts.offers, opts.apiRegion) : [];
+  if (actions.length) base.potentialAction = actions;
   // aggregateRating da TMDB omitido de propósito: notas de terceiros em schema podem
   // violar diretrizes de dados estruturados de avaliações (self-serving/terceiros).
   return base;
 }
 
-export function articleJsonLd(a: { title: string; description: string; url: string; image?: string | null; datePublished: string; dateModified: string; author: string; lang: string }) {
+/** Página de autor (ProfilePage + Person). `sameAs` só com perfis reais configurados. */
+export function authorJsonLd(a: { name: string; url: string; image?: string; sameAs?: string[]; description?: string; lang: string }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: absoluteUrl(a.url),
+    inLanguage: a.lang,
+    mainEntity: {
+      '@type': 'Person',
+      name: a.name,
+      url: absoluteUrl(a.url),
+      ...(a.image ? { image: a.image } : {}),
+      ...(a.description ? { description: a.description } : {}),
+      ...(a.sameAs?.length ? { sameAs: a.sameAs } : {}),
+    },
+  };
+}
+
+export function articleJsonLd(a: {
+  title: string; description: string; url: string; image?: string | null; datePublished: string; dateModified: string; author: string; lang: string;
+  authorUrl?: string; authorSameAs?: string[];
+}) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -82,7 +135,12 @@ export function articleJsonLd(a: { title: string; description: string; url: stri
     ...(a.image ? { image: [a.image] } : {}),
     datePublished: a.datePublished,
     dateModified: a.dateModified,
-    author: { '@type': 'Person', name: a.author },
+    author: {
+      '@type': 'Person',
+      name: a.author,
+      ...(a.authorUrl ? { url: absoluteUrl(a.authorUrl) } : {}),
+      ...(a.authorSameAs?.length ? { sameAs: a.authorSameAs } : {}),
+    },
     publisher: { '@type': 'Organization', name: publicEnv.siteName, logo: { '@type': 'ImageObject', url: absoluteUrl('/brand/filmflix-icon-512.png') } },
     inLanguage: a.lang,
   };

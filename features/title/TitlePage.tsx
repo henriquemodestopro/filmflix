@@ -8,7 +8,8 @@ import { buildMetadata, whereToWatchTitle } from '@/lib/seo/metadata';
 import { titleJsonLd } from '@/lib/seo/jsonld';
 import { absoluteUrl, genrePath, homePath, seasonPath, sectionPath } from '@/lib/paths';
 import { skipOptimization, tmdbImage } from '@/lib/images';
-import { truncate } from '@/utils/text';
+import { regionIn } from '@/config/regions';
+import { titleFaq, titleMetaDescription } from './title-seo';
 import { formatDate, formatRuntime } from '@/utils/format';
 import type { MediaType } from '@/types/catalog';
 import { getSeoOverride } from '@/repositories/seo';
@@ -39,10 +40,13 @@ export async function titleMetadata(type: MediaType, { params }: TitleRouteProps
   const loaded = await loadTitle(ctx, type, slug);
   if (loaded.kind !== 'ok') return { title: ctx.t('states.errorTitle'), robots: { index: false } };
   const d = loaded.data;
-  const [alts, override] = await Promise.all([alternatePaths(type, d.id), getSeoOverride(type, String(d.id), ctx.region.key)]);
-  const fallbackDesc = d.overview
-    ? truncate(d.overview, 150)
-    : ctx.t(`pages.${type === 'movie' ? 'movies' : 'tv'}.description`, { region: ctx.region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'] });
+  const [alts, override, offers] = await Promise.all([
+    alternatePaths(type, d.id),
+    getSeoOverride(type, String(d.id), ctx.region.key),
+    getStreamingService().getOffers({ mediaType: type, tmdbId: d.id, apiRegion: ctx.region.apiRegion, currency: ctx.region.currency }).catch(() => null),
+  ]);
+  // Description própria com as plataformas reais (em vez da sinopse da TMDB cortada).
+  const fallbackDesc = titleMetaDescription(d, offers, ctx.locale, regionIn(ctx.region, ctx.locale));
   return buildMetadata({
     title: override?.metaTitle ?? whereToWatchTitle(ctx.locale, d.title, d.year),
     absoluteTitle: true,
@@ -87,11 +91,13 @@ export async function TitlePage({ type, params }: { type: MediaType } & TitleRou
     { name: d.title, href: loaded.canonicalPath },
   ];
   const listItem = { id: d.id, type, title: d.title, posterPath: d.posterPath, year: d.year };
+  const faq = titleFaq(d, offers, locale, regionIn(region, locale));
+  const pt = locale === 'pt-BR';
 
   return (
     <article>
       <ViewTracker itemId={d.id} type={type} name={d.title} />
-      <JsonLd data={titleJsonLd(d, loaded.canonicalPath, locale)} />
+      <JsonLd data={titleJsonLd(d, loaded.canonicalPath, locale, { offers: offers.offers, apiRegion: region.apiRegion })} />
 
       <div className="relative -mt-16 overflow-hidden">
         {backdrop && (
@@ -205,6 +211,20 @@ export async function TitlePage({ type, params }: { type: MediaType } & TitleRou
                 );
               })}
             </ul>
+          </section>
+        )}
+
+        {faq.length > 0 && (
+          <section aria-labelledby="faq" className="max-w-3xl">
+            <h2 id="faq" className="section-title mb-4">{pt ? `Perguntas frequentes sobre ${d.title}` : `${d.title}: frequently asked questions`}</h2>
+            <dl className="divide-y divide-line rounded-xl border border-line">
+              {faq.map((f) => (
+                <div key={f.q} className="p-4">
+                  <dt className="font-semibold">{f.q}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-zinc-300">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         )}
 

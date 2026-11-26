@@ -6,7 +6,8 @@ import { LOCALE_COOKIE, REGION_COOKIE, isUiLocale, resolveUiLocale } from '@/lib
 
 /**
  * Roteamento regional:
- *  - "/" → região preferida (cookie) ou padrão. Sem redirecionamento forçado por IP.
+ *  - "/" → 308 para /br (padrão) ou 307 para a região preferida salva em cookie. Nunca por IP.
+ *  - "/br/" (barra final) → 308 para "/br".
  *  - "/br/filmes/x" → reescrita interna para "/br/{lang}/movies/x" (lang = idioma da UI).
  *  - "/br/movies/x" (slug interno não-canônico) → 301 para "/br/filmes/x".
  *  - Acesso direto ao segmento interno "/br/pt-BR/..." → 301 para a URL pública.
@@ -33,15 +34,26 @@ async function refreshSession(req: NextRequest): Promise<NextResponse> {
 
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  // Barra final ("/br/") → URL sem barra, permanente (concentra os sinais de SEO numa única URL).
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.replace(/\/+$/, '') || '/';
+    return NextResponse.redirect(url, 308);
+  }
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return refreshSession(req);
   const segments = pathname.split('/').filter(Boolean);
 
   if (segments.length === 0) {
+    // Sem preferência salva (robôs, primeira visita): redirecionamento PERMANENTE e fixo para /br,
+    // o mercado principal — nunca por IP. Com preferência de outra região: temporário (307).
     const pref = req.cookies.get(REGION_COOKIE)?.value;
-    const region = pref && getRegion(pref) ? pref : DEFAULT_REGION;
     const url = req.nextUrl.clone();
-    url.pathname = `/${region}`;
-    return NextResponse.redirect(url, 307);
+    if (pref && pref !== DEFAULT_REGION && getRegion(pref)) {
+      url.pathname = `/${pref}`;
+      return NextResponse.redirect(url, 307);
+    }
+    url.pathname = `/${DEFAULT_REGION}`;
+    return NextResponse.redirect(url, 308);
   }
 
   const [first, second, ...rest] = segments;

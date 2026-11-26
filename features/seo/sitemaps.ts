@@ -9,10 +9,9 @@ import { getCatalog } from '@/services/catalog';
 import { listPublishedTitleIds } from '@/repositories/titles';
 import { listPublishedArticles } from '@/repositories/articles';
 import type { MediaType } from '@/types/catalog';
-import { escapeXml } from '@/utils/text';
+import { escapeXml, slugify } from '@/utils/text';
 
 export const URLS_PER_FILE = 5000; // bem abaixo do limite de 50.000 URLs / 50 MB
-const TMDB_FALLBACK_PAGES = 8; // ~160 títulos populares + ~160 mais bem avaliados por tipo
 
 export interface SitemapUrl {
   loc: string;
@@ -34,27 +33,36 @@ export function indexXml(locs: string[]): string {
 /** Páginas estáticas indexáveis (sem busca, conta, listas pessoais). */
 const STATIC_SECTIONS: Section[] = ['movies', 'tv', 'new', 'popular', 'top-10', 'genres', 'providers', 'free', ...INFO_PAGES];
 
+/** Listas da TMDB usadas para cobrir o catálogo quando o banco curado não tem títulos suficientes. */
+const TMDB_PAGES = 25; // até ~500 títulos por lista (populares, mais bem avaliados, em alta)
+
 async function titleUrls(region: RegionKey, type: MediaType): Promise<SitemapUrl[]> {
   const lang = resolveUiLocale(region, null);
-  // 1) Banco curado (somente publicados — RLS)
-  const fromDb = await listPublishedTitleIds(type, 0, 50_000);
-  if (fromDb && fromDb.length > 0) {
-    return fromDb.map((t) => {
-      const name = t.title_translations.find((x) => x.locale === lang)?.title ?? t.original_title;
-      return { loc: absoluteUrl(titlePath(region, type, name, t.tmdb_id)), lastmod: t.updated_at };
-    });
+  const out = new Map<number, SitemapUrl>();
+  // 1) Banco curado (somente publicados — RLS), com a data real da última atualização.
+  const fromDb = (await listPublishedTitleIds(type, 0, 50_000)) ?? [];
+  for (const t of fromDb) {
+    const name = t.title_translations.find((x) => x.locale === lang)?.title ?? t.original_title;
+    out.set(t.tmdb_id, { loc: absoluteUrl(titlePath(region, type, name, t.tmdb_id)), lastmod: t.updated_at });
   }
-  // 2) Sem banco: títulos populares/mais bem avaliados da TMDB (sem lastmod — não inventamos datas)
+  // 2) Complemento: populares, mais bem avaliados e em alta na TMDB (sem lastmod — não inventamos datas).
   const ctx = { region: REGIONS[region], language: lang };
   const c = getCatalog();
-  const seen = new Map<number, string>();
-  for (let p = 1; p <= TMDB_FALLBACK_PAGES; p++) {
-    const [pop, top] = await Promise.all([c.popular(type, ctx, p), c.topRated(type, ctx, p)]);
-    for (const r of [pop, top]) if (r.ok) for (const t of r.data.results) if (!seen.has(t.id)) seen.set(t.id, t.title);
+  const pages = Array.from({ length: TMDB_PAGES }, (_, i) => i + 1);
+  for (let i = 0; i < pages.length; i += 5) {
+    const batch = pages.slice(i, i + 5);
+    const results = await Promise.all(
+      batch.flatMap((p) => [c.popular(type, ctx, p), c.topRated(type, ctx, p), p <= 5 ? c.trending(type, 'week', ctx, p) : null]),
+    );
+    for (const r of results) {
+      if (!r?.ok) continue;
+      for (const t of r.data.results) {
+        if (!out.has(t.id) && t.overview) out.set(t.id, { loc: absoluteUrl(titlePath(region, type, t.title, t.id)) });
+      }
+    }
   }
-  return [...seen].map(([id, title]) => ({ loc: absoluteUrl(titlePath(region, type, title, id)) }));
+  return [...out.values()];
 }
-
 export async function sitemapIndexLocs(): Promise<string[]> {
   if (isDemoMode()) return []; // modo demonstração é noindex: nada a enviar
   const locs: string[] = [];
@@ -81,17 +89,27 @@ export async function sitemapFile(region: RegionKey, file: string): Promise<Site
     if (m[2]) return null;
     const ctx = { region: REGIONS[region], language: lang };
     const [genres, providers] = await Promise.all([getCatalog().genres('movie', ctx), getCatalog().providers('movie', ctx)]);
+    // Listas dinâmicas (em alta, lançamentos, populares, gênero, plataforma) são regeradas ao longo do dia,
+    // então a data de hoje é a real. Páginas institucionais ficam sem lastmod (não inventamos datas).
+    const today = new Date().toISOString().slice(0, 10);
+    const dynamic = new Set<Section>(['movies', 'tv', 'new', 'popular', 'top-10', 'genres', 'providers', 'free']);
     return [
-      { loc: absoluteUrl(homePath(region)) },
-      ...STATIC_SECTIONS.filter((s) => SECTIONS.includes(s)).map((s) => ({ loc: absoluteUrl(sectionPath(region, s)) })),
-      ...(genres.ok ? genres.data.map((g) => ({ loc: absoluteUrl(genrePath(region, g.name, g.id)) })) : []),
-      ...(providers.ok ? providers.data.slice(0, 60).map((p) => ({ loc: absoluteUrl(providerPath(region, p.name, p.id)) })) : []),
+      { loc: absoluteUrl(homePath(region)), lastmod: today },
+      ...STATIC_SECTIONS.filter((s) => SECTIONS.includes(s)).map((s) => ({ loc: absoluteUrl(sectionPath(region, s)), ...(dynamic.has(s) ? { lastmod: today } : {}) })),
+      ...(genres.ok ? genres.data.map((g) => ({ loc: absoluteUrl(genrePath(region, g.name, g.id)), lastmod: today })) : []),
+      ...(providers.ok ? providers.data.slice(0, 60).map((p) => ({ loc: absoluteUrl(providerPath(region, p.name, p.id)), lastmod: today })) : []),
     ];
   }
   if (kind === 'articles') {
     const res = await listPublishedArticles(lang, URLS_PER_FILE, (page - 1) * URLS_PER_FILE);
-    const items = res.items.map((a) => ({ loc: absoluteUrl(articlePath(region, a.slug)), lastmod: a.updatedAt }));
-    if (items.length) items.unshift({ loc: absoluteUrl(sectionPath(region, 'blog')), lastmod: items[0]!.lastmod });
+    const items: SitemapUrl[] = res.items.map((a) => ({ loc: absoluteUrl(articlePath(region, a.slug)), lastmod: a.updatedAt }));
+    if (items.length && page === 1) {
+      items.unshift({ loc: absoluteUrl(sectionPath(region, 'blog')), lastmod: items[0]!.lastmod });
+      // Páginas de autor (E-E-A-T), com a data do artigo mais recente de cada um.
+      const latest = new Map<string, string>();
+      for (const a of res.items) if (!latest.has(a.author) || latest.get(a.author)! < a.updatedAt) latest.set(a.author, a.updatedAt);
+      for (const [author, lastmod] of latest) items.push({ loc: absoluteUrl(sectionPath(region, 'authors', slugify(author))), lastmod });
+    }
     return items.length ? items : null;
   }
   const all = await titleUrls(region, kind === 'movies' ? 'movie' : 'tv');

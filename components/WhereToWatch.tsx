@@ -95,7 +95,7 @@ export function WhereToWatch({
             <a
               href={result.aggregatorUrl}
               target="_blank"
-              rel="noopener noreferrer nofollow"
+              rel="noopener noreferrer"
               className="btn btn-ghost mt-4"
             >
               {t('offers.checkAvailability')} <ExternalLink className="size-4" aria-hidden />

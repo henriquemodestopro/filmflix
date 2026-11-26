@@ -31,8 +31,8 @@ export function buildMetadata(i: BuildMetaInput): Metadata {
       const p = i.alternates(r.key);
       if (p) languages[hreflangFor(r)] = absoluteUrl(p);
     }
-    // x-default → versão US quando existir (inglês como padrão internacional)
-    const xd = i.alternates('us');
+    // x-default → versão BR (mercado principal); cai para a US se não houver equivalente BR.
+    const xd = i.alternates('br') ?? i.alternates('us');
     if (xd && Object.keys(languages).length > 1) languages['x-default'] = absoluteUrl(xd);
   }
   const demo = isDemoMode();
@@ -60,6 +60,13 @@ export function buildMetadata(i: BuildMetaInput): Metadata {
       images: i.image ? [i.image] : [absoluteUrl('/brand/og-default.png')],
     },
   };
+}
+
+/** Insere o número da página antes da marca: "Filmes … — 2 | FilmFlix". */
+export function withPage(title: string, page: number): string {
+  if (page <= 1) return title;
+  const i = title.lastIndexOf(' | ');
+  return i > 0 ? `${title.slice(0, i)} — ${page}${title.slice(i)}` : `${title} — ${page}`;
 }
 
 /** Templates de título "Onde assistir" (sobrescrevíveis via seo_metadata). */

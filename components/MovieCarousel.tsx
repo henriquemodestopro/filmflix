@@ -33,8 +33,10 @@ export function MovieCarousel({
   t,
   note,
   ranked = false,
-  limit = 20,
+  // 12 por carrossel mantém o HTML leve; o resto fica no "Ver todos" (auditoria de SEO, item 3).
+  limit = 12,
   extra,
+  favorite = true,
 }: {
   title: string;
   href?: string;
@@ -45,6 +47,8 @@ export function MovieCarousel({
   ranked?: boolean;
   limit?: number;
   extra?: ReactNode;
+  /** Botão de favorito em cada card (desligado na home para o HTML ficar leve). */
+  favorite?: boolean;
 }) {
   const id = `sec-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
@@ -58,7 +62,7 @@ export function MovieCarousel({
       ) : (
         <ScrollRow label={title}>
           {result.data.results.slice(0, limit).map((item, i) => (
-            <MovieCard key={`${item.mediaType}-${item.id}`} item={item} region={region} t={t} rank={ranked ? i + 1 : undefined} />
+            <MovieCard key={`${item.mediaType}-${item.id}`} item={item} region={region} t={t} rank={ranked ? i + 1 : undefined} favorite={favorite} />
           ))}
         </ScrollRow>
       )}

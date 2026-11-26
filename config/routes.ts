@@ -8,7 +8,7 @@ import { REGIONS, type Locale, type RegionKey } from './regions';
 export const SECTIONS = [
   'movies', 'tv', 'new', 'popular', 'genres', 'providers', 'free', 'blog', 'search',
   'my-list', 'favorites', 'login', 'account', 'about', 'contact', 'privacy', 'terms',
-  'cookies', 'editorial', 'advertising', 'affiliates', 'copyright', 'credits', 'corrections', 'top-10',
+  'cookies', 'editorial', 'advertising', 'affiliates', 'copyright', 'credits', 'corrections', 'top-10', 'authors',
 ] as const;
 export type Section = (typeof SECTIONS)[number];
 
@@ -20,7 +20,7 @@ const EN: SlugMap = {
   favorites: 'favorites', login: 'login', account: 'account', about: 'about', contact: 'contact',
   privacy: 'privacy', terms: 'terms', cookies: 'cookies', editorial: 'editorial-policy',
   advertising: 'advertising', affiliates: 'affiliates', copyright: 'copyright', credits: 'credits',
-  corrections: 'corrections', 'top-10': 'top-10',
+  corrections: 'corrections', 'top-10': 'top-10', authors: 'authors',
 };
 
 const PT: SlugMap = {
@@ -29,7 +29,7 @@ const PT: SlugMap = {
   favorites: 'favoritos', login: 'entrar', account: 'conta', about: 'sobre', contact: 'contato',
   privacy: 'privacidade', terms: 'termos', cookies: 'cookies', editorial: 'politica-editorial',
   advertising: 'publicidade', affiliates: 'afiliados', copyright: 'direitos-autorais', credits: 'creditos',
-  corrections: 'correcoes', 'top-10': 'top-10',
+  corrections: 'correcoes', 'top-10': 'top-10', authors: 'autores',
 };
 
 /** Slugs por idioma da URL. Idiomas sem tradução usam inglês até serem completados. */

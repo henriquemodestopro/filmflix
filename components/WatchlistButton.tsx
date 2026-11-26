@@ -51,7 +51,14 @@ export function FavoriteButton({ item, compact = false }: { item: ItemProps; com
           : 'btn btn-ghost'
       }
     >
-      <Heart className={`size-4 ${active ? 'fill-accent text-accent' : 'text-white'}`} aria-hidden />
+      {compact ? (
+        // SVG mínimo nos cards (aparece dezenas de vezes por página): mantém o HTML leve.
+        <svg viewBox="0 0 24 24" className={`size-4 ${active ? 'fill-accent text-accent' : 'fill-none text-white'}`} stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="M12 20s-7-4.5-9-9a4.8 4.8 0 0 1 9-4 4.8 4.8 0 0 1 9 4c-2 4.5-9 9-9 9z" />
+        </svg>
+      ) : (
+        <Heart className={`size-4 ${active ? 'fill-accent text-accent' : 'text-white'}`} aria-hidden />
+      )}
       {!compact && label}
     </button>
   );

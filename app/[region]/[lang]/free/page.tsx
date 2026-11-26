@@ -18,8 +18,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const base = sectionPath(region.key, 'free');
   const indexable = isIndexableListing(f) && sp.type !== 'tv';
   return buildMetadata({
-    title: t('pages.free.title'),
-    description: t('pages.free.description'),
+    title: t('pages.free.seoTitle'),
+    absoluteTitle: true,
+    description: t('pages.free.seoDescription'),
     path: f.page > 1 && indexable ? `${base}?page=${f.page}` : base,
     region,
     alternates: f.page === 1 && indexable ? (r) => sectionPath(r, 'free') : undefined,

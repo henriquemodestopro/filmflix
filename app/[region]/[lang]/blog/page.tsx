@@ -14,8 +14,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t, region, locale } = await resolvePageContext(params);
   const { items } = await listPublishedArticles(locale, 1);
   return buildMetadata({
-    title: t('pages.blog.title'),
-    description: t('pages.blog.description'),
+    title: t('pages.blog.seoTitle'),
+    absoluteTitle: true,
+    description: t('pages.blog.seoDescription'),
     path: sectionPath(region.key, 'blog'),
     region,
     alternates: (r) => sectionPath(r, 'blog'),

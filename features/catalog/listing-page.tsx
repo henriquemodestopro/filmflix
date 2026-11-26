@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { resolvePageContext } from '@/lib/request-context';
-import { buildMetadata } from '@/lib/seo/metadata';
+import { buildMetadata, withPage } from '@/lib/seo/metadata';
 import { homePath, sectionPath } from '@/lib/paths';
 import type { MediaType } from '@/types/catalog';
 import { CatalogListing } from './CatalogListing';
@@ -18,12 +18,11 @@ export function makeListingPage(type: MediaType) {
   async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
     const ctx = await resolvePageContext(params);
     const filters = parseFilters(await searchParams);
-    const regionName = ctx.region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'];
     const base = sectionPath(ctx.region.key, section);
-    const page = filters.page > 1 ? ` — ${filters.page}` : '';
     return buildMetadata({
-      title: `${ctx.t(`pages.${section}.title`)}${page}`,
-      description: ctx.t(`pages.${section}.description`, { region: regionName }),
+      title: withPage(ctx.t(`pages.${section}.seoTitle`), filters.page),
+      absoluteTitle: true,
+      description: ctx.t(`pages.${section}.seoDescription`),
       // Canonical autorreferente: inclui ?page=N apenas para listagem sem filtros
       path: filters.page > 1 && isIndexableListing(filters) ? `${base}?page=${filters.page}` : base,
       region: ctx.region,
@@ -35,7 +34,6 @@ export function makeListingPage(type: MediaType) {
   async function Page({ params, searchParams }: Props) {
     const ctx = await resolvePageContext(params);
     const filters = parseFilters(await searchParams);
-    const regionName = ctx.region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'];
     return (
       <CatalogListing
         ctx={ctx}
@@ -43,7 +41,7 @@ export function makeListingPage(type: MediaType) {
         filters={filters}
         basePath={sectionPath(ctx.region.key, section)}
         title={ctx.t(`pages.${section}.title`)}
-        intro={ctx.t(`pages.${section}.description`, { region: regionName })}
+        intro={ctx.t(`pages.${section}.description`)}
         crumbs={[
           { name: ctx.t('nav.home'), href: homePath(ctx.region.key) },
           { name: ctx.t(`pages.${section}.title`), href: sectionPath(ctx.region.key, section) },

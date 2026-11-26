@@ -14,8 +14,9 @@ type Props = { params: Promise<{ region: string; lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t, region } = await resolvePageContext(params);
   return buildMetadata({
-    title: t('pages.top10.title'),
-    description: t('pages.top10.description'),
+    title: t('pages.top10.seoTitle'),
+    absoluteTitle: true,
+    description: t('pages.top10.seoDescription'),
     path: sectionPath(region.key, 'top-10'),
     region,
     alternates: (r) => sectionPath(r, 'top-10'),
