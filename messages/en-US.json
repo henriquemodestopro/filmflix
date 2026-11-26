@@ -1,0 +1,110 @@
+{
+  "meta": { "slogan": "Find what to watch.", "description": "An independent guide to discover movies and TV shows and find where to watch them legally — streaming, rent or buy." },
+  "nav": {
+    "home": "Home", "movies": "Movies", "tv": "TV Shows", "new": "New Releases", "popular": "Popular", "genres": "Genres",
+    "providers": "Services", "free": "Free", "blog": "Blog", "search": "Search", "favorites": "Favorites",
+    "myList": "My list", "login": "Sign in", "account": "My account", "explore": "Explore", "profile": "Profile",
+    "menu": "Menu", "closeMenu": "Close menu", "skipToContent": "Skip to content", "top10": "Top 10", "mainNav": "Main navigation"
+  },
+  "demo": { "banner": "Demo mode: fictional data. Set TMDB_API_TOKEN to use the real catalog.", "label": "DEMO" },
+  "common": {
+    "seeAll": "See all", "movie": "Movie", "tv": "TV Show", "loading": "Loading…", "retry": "Try again",
+    "previous": "Previous", "next": "Next", "page": "Page {page} of {total}", "rating": "Rating", "source": "Source",
+    "close": "Close", "share": "Share", "copied": "Link copied!", "minutes": "min", "unknown": "Not available",
+    "new": "New", "backHome": "Back to home", "save": "Save", "cancel": "Cancel", "delete": "Delete", "yes": "Yes", "no": "No",
+    "pause": "Pause", "play": "Play", "slide": "Slide {n}", "updatedAt": "Updated {date}", "sponsored": "Sponsored"
+  },
+  "home": {
+    "searchTitle": "What movie or show do you want to watch today?",
+    "trendingMovies": "Trending movies", "streamingReleases": "New on streaming", "streamingReleasesNote": "Titles released in the last 6 months that are already on subscription services in your region.",
+    "cinemaReleases": "In theaters", "trendingTv": "Trending TV shows", "top10": "Top 10 this week",
+    "top10Method": "Source: TMDB weekly trending (global popularity, not viewership). Not an official viewership ranking.",
+    "free": "Free and legal", "topRated": "Top rated", "genres": "Browse by genre", "recommended": "Recommended for you",
+    "recentlyAdded": "Recently added", "news": "News and articles", "providersTitle": "Your services",
+    "providersHint": "Select the services you subscribe to and filter the catalog.", "applyProviders": "Browse filtered catalog",
+    "recommendedHint": "Based on your list and favorite genres (data stored on this device)."
+  },
+  "hero": { "whereToWatch": "Where to watch", "trailer": "Watch trailer", "addToList": "My list", "inList": "In my list" },
+  "card": { "addFavorite": "Add to favorites", "removeFavorite": "Remove from favorites", "poster": "{title} poster" },
+  "search": {
+    "placeholder": "Search movies and TV shows…", "label": "Search", "noResults": "No results for “{query}”.", "noResultsHint": "Check the spelling or try the original title.",
+    "resultsFor": "Results for “{query}”", "movies": "Movies", "tv": "TV Shows", "recent": "Recent searches", "clearHistory": "Clear history",
+    "seeAllResults": "See all results", "typeMore": "Type at least 2 characters.", "title": "Search"
+  },
+  "filters": {
+    "title": "Filters", "type": "Type", "genres": "Genres", "providers": "Services", "years": "Year", "from": "From", "to": "To",
+    "minRating": "Minimum rating", "runtime": "Runtime (min)", "country": "Production country", "language": "Original language",
+    "certification": "Age rating", "monetization": "Offer type", "sort": "Sort by", "apply": "Apply", "clear": "Clear filters",
+    "any": "Any", "trendingNote": "Sorting by trending ignores other filters.", "open": "Open filters",
+    "sorts": { "popularity": "Popularity", "recent": "Newest", "rating": "Top rated", "oldest": "Oldest", "alpha": "A–Z", "trending": "Trending" },
+    "monetizations": { "subscription": "Subscription", "free": "Free", "ads": "Free with ads", "rent": "Rent", "buy": "Buy" }
+  },
+  "title": {
+    "original": "Original title", "director": "Director", "creators": "Created by", "cast": "Cast", "countries": "Country", "genres": "Genres",
+    "runtime": "Runtime", "certification": "Rating", "overview": "Overview", "noOverview": "Overview not available in this language.",
+    "related": "Related titles", "recommendations": "Recommendations", "seasons": "Seasons", "episodes": "Episodes", "status": "Status",
+    "firstAir": "First aired", "lastEpisode": "Last episode", "nextEpisode": "Next episode", "season": "Season {n}",
+    "episodesCount": "{n} episodes", "markWatched": "Mark as watched", "watched": "Watched", "episodesNote": "FilmFlix does not play episodes. Check the official services.",
+    "articles": "Related articles", "ratingFrom": "Rating {value} ({source})"
+  },
+  "offers": {
+    "title": "Where to watch {title}", "tabs": { "all": "All", "subscription": "Subscription", "free": "Free", "ads": "Free with ads", "rent": "Rent", "buy": "Buy" },
+    "watchOn": "Watch on service", "checkAvailability": "Check availability", "empty": "We couldn't find offers for this region right now.",
+    "emptyTab": "No offers of this type.", "error": "We couldn't check availability right now. This is a temporary source failure, not a lack of offers.",
+    "notConfigured": "Availability source not configured.", "updated": "Last updated: {date}", "dataBy": "Availability data:",
+    "noDirectLink": "The source doesn't provide a direct link for this service.", "price": "Price", "quality": "Quality", "demo": "Fictional demo offers.",
+    "disclaimer": "Availability and prices can change. Confirm on the service before subscribing, renting or buying."
+  },
+  "lists": {
+    "favorites": "Favorites", "watchlist": "My list", "emptyFavorites": "You haven't added favorites yet.", "emptyWatchlist": "Your list is empty.",
+    "add": "Add to my list", "remove": "Remove from my list", "localNote": "Saved on this device. Sign in to sync across devices.",
+    "syncedNote": "Synced with your account."
+  },
+  "states": {
+    "emptyTitle": "Nothing here", "errorTitle": "Something went wrong", "errorBody": "We couldn't load this content. Please try again shortly.",
+    "sourceError": "The data source is currently unavailable.", "notFoundTitle": "Page not found", "notFoundBody": "The address may have changed or the content doesn't exist."
+  },
+  "pages": {
+    "movies": { "title": "Movies", "description": "Browse movies and find where to watch them in {region}." },
+    "tv": { "title": "TV Shows", "description": "Browse TV shows and find where to watch them in {region}." },
+    "new": { "title": "New Releases", "description": "In theaters and new on streaming in {region}.", "cinemas": "Now in theaters", "upcoming": "Coming soon to theaters", "streaming": "New on streaming" },
+    "popular": { "title": "Popular", "description": "The most popular movies and shows right now." },
+    "top10": { "title": "Top 10 this week", "description": "This week's trending titles according to TMDB.", "methodology": "Methodology: TMDB /trending/all/week list, based on popularity (page views, votes, favorites and lists on TMDB). It doesn't represent viewership on services." },
+    "genres": { "title": "Genres", "description": "Browse movies and TV shows by genre.", "item": "{genre} movies and TV shows", "itemDescription": "{genre} movies and TV shows and where to watch them in {region}." },
+    "providers": { "title": "Streaming services", "description": "Streaming services available in {region}.", "item": "{provider} catalog", "itemDescription": "Movies and TV shows available on {provider} in {region}." },
+    "free": { "title": "Free and legal", "description": "Movies and shows you can watch free and legally, with or without ads." },
+    "blog": { "title": "Blog", "description": "Where-to-watch guides, new releases, recommendations and verified news.", "empty": "No articles published yet.", "by": "By {author}", "published": "Published {date}", "updated": "Updated {date}" },
+    "search": { "title": "Search" },
+    "myList": { "title": "My list" },
+    "favorites": { "title": "Favorites" }
+  },
+  "auth": {
+    "title": "Sign in to FilmFlix", "signupTitle": "Create account", "email": "Email", "password": "Password", "submit": "Sign in", "signup": "Create account",
+    "toSignup": "No account? Sign up", "toLogin": "Already have an account? Sign in", "forgot": "Forgot password", "resetSent": "If the email exists, we'll send a recovery link.",
+    "confirmSent": "We sent a confirmation link to your email.", "google": "Continue with Google", "notConfigured": "Sign-in unavailable: Supabase is not configured in this environment. Your lists are saved on this device.",
+    "logout": "Sign out", "error": "We couldn't complete that. Check your details and try again.", "passwordHint": "At least 8 characters.",
+    "newPassword": "New password", "updatePassword": "Update password", "passwordUpdated": "Password updated."
+  },
+  "account": {
+    "title": "My account", "preferences": "Preferences", "favoriteGenres": "Favorite genres", "favoriteProviders": "Services I subscribe to",
+    "history": "Keep search history on this device", "deleteAccount": "Delete account", "deleteWarning": "This is permanent and removes your account, lists and preferences.",
+    "deleteConfirm": "Type DELETE to confirm", "deleted": "Account deleted.", "saved": "Preferences saved.", "displayName": "Display name"
+  },
+  "locale": { "country": "Country", "language": "Language", "choose": "Country & language", "apply": "Apply", "suggestion": "Looks like you're in {country}. View that catalog?", "switch": "Switch", "dismiss": "Not now" },
+  "footer": {
+    "about": "About", "contact": "Contact", "privacy": "Privacy", "terms": "Terms of use", "cookies": "Cookies", "editorial": "Editorial policy",
+    "advertising": "Advertising", "affiliates": "Affiliates", "copyright": "Copyright", "credits": "Credits & attributions", "corrections": "Corrections",
+    "independence": "FilmFlix is an independent guide. We don't host, stream or sell movies or shows; we point you to official services.",
+    "tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB.", "justwatch": "Availability data provided by JustWatch via TMDB.",
+    "explore": "Explore", "company": "FilmFlix", "legal": "Legal", "social": "Social", "cookieSettings": "Cookie preferences", "rights": "© {year} FilmFlix."
+  },
+  "consent": {
+    "title": "Your privacy", "body": "We use essential cookies to run the site. With your permission, we also use analytics (Google Analytics) and advertising cookies. You can change your choice at any time.",
+    "acceptAll": "Accept all", "rejectAll": "Reject optional", "customize": "Customize", "save": "Save choices", "necessary": "Essential (always on)",
+    "analytics": "Analytics", "ads": "Advertising"
+  },
+  "ads": { "label": "Advertisement" },
+  "share": { "title": "Share", "copy": "Copy link" },
+  "trailer": { "title": "Trailer: {title}", "unavailable": "Official trailer unavailable." },
+  "offline": { "title": "You're offline", "body": "Check your connection. Recently visited pages may still be available." }
+}

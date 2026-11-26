@@ -1,0 +1,8 @@
+# Finais de linha consistentes (Windows ↔ Linux da Netlify/Vercel)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.avif binary
+*.woff2 binary

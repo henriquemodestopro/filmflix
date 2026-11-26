@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="96" viewBox="0 0 360 96" role="img" aria-label="FilmFlix">
+  <rect width="360" height="96" fill="#FFFFFF"/>
+  <g transform="translate(16 16) scale(2)"><rect width="32" height="32" rx="7" fill="#E50914"/><path d="M9 7h14v4H13v3.2L21.5 18 13 21.8V25H9z" fill="#FFFFFF"/></g>
+  <text x="96" y="68" font-family="'Bebas Neue',Oswald,Impact,'Arial Black',Arial,sans-serif" font-weight="700" font-size="60" letter-spacing="1"><tspan fill="#09090B">Film</tspan><tspan fill="#E50914">Flix</tspan></text>
+</svg>

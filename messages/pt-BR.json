@@ -1,0 +1,110 @@
+{
+  "meta": { "slogan": "Descubra onde assistir.", "description": "Guia independente para descobrir filmes e séries e saber onde assistir legalmente no streaming, para alugar ou comprar." },
+  "nav": {
+    "home": "Início", "movies": "Filmes", "tv": "Séries", "new": "Lançamentos", "popular": "Populares", "genres": "Gêneros",
+    "providers": "Plataformas", "free": "Gratuitos", "blog": "Blog", "search": "Buscar", "favorites": "Favoritos",
+    "myList": "Minha lista", "login": "Entrar", "account": "Minha conta", "explore": "Explorar", "profile": "Perfil",
+    "menu": "Menu", "closeMenu": "Fechar menu", "skipToContent": "Pular para o conteúdo", "top10": "Top 10", "mainNav": "Navegação principal"
+  },
+  "demo": { "banner": "Modo demonstração: dados fictícios. Configure TMDB_API_TOKEN para usar o catálogo real.", "label": "DEMO" },
+  "common": {
+    "seeAll": "Ver todos", "movie": "Filme", "tv": "Série", "loading": "Carregando…", "retry": "Tentar novamente",
+    "previous": "Anterior", "next": "Próxima", "page": "Página {page} de {total}", "rating": "Avaliação", "source": "Fonte",
+    "close": "Fechar", "share": "Compartilhar", "copied": "Link copiado!", "minutes": "min", "unknown": "Não informado",
+    "new": "Novo", "backHome": "Voltar ao início", "save": "Salvar", "cancel": "Cancelar", "delete": "Excluir", "yes": "Sim", "no": "Não",
+    "pause": "Pausar", "play": "Reproduzir", "slide": "Slide {n}", "updatedAt": "Atualizado em {date}", "sponsored": "Patrocinado"
+  },
+  "home": {
+    "searchTitle": "Qual filme ou série você quer assistir hoje?",
+    "trendingMovies": "Filmes em alta", "streamingReleases": "Recentes no streaming", "streamingReleasesNote": "Títulos lançados nos últimos 6 meses que já estão em serviços de assinatura na sua região.",
+    "cinemaReleases": "Nos cinemas", "trendingTv": "Séries em alta", "top10": "Top 10 da semana",
+    "top10Method": "Fonte: tendências semanais da TMDB (popularidade global, não audiência). Não é ranking de audiência oficial.",
+    "free": "Gratuitos e legais", "topRated": "Mais bem avaliados", "genres": "Explore por gênero", "recommended": "Recomendados para você",
+    "recentlyAdded": "Adicionados recentemente", "news": "Notícias e artigos", "providersTitle": "Suas plataformas",
+    "providersHint": "Selecione os serviços que você assina para filtrar o catálogo.", "applyProviders": "Ver catálogo filtrado",
+    "recommendedHint": "Com base na sua lista e nos seus gêneros preferidos (dados salvos neste dispositivo)."
+  },
+  "hero": { "whereToWatch": "Onde assistir", "trailer": "Ver trailer", "addToList": "Minha lista", "inList": "Na minha lista" },
+  "card": { "addFavorite": "Adicionar aos favoritos", "removeFavorite": "Remover dos favoritos", "poster": "Pôster de {title}" },
+  "search": {
+    "placeholder": "Buscar filmes e séries…", "label": "Buscar", "noResults": "Nenhum resultado para “{query}”.", "noResultsHint": "Verifique a grafia ou tente o título original.",
+    "resultsFor": "Resultados para “{query}”", "movies": "Filmes", "tv": "Séries", "recent": "Buscas recentes", "clearHistory": "Limpar histórico",
+    "seeAllResults": "Ver todos os resultados", "typeMore": "Digite ao menos 2 caracteres.", "title": "Buscar"
+  },
+  "filters": {
+    "title": "Filtros", "type": "Tipo", "genres": "Gêneros", "providers": "Plataformas", "years": "Ano", "from": "De", "to": "Até",
+    "minRating": "Nota mínima", "runtime": "Duração (min)", "country": "País de produção", "language": "Idioma original",
+    "certification": "Classificação indicativa", "monetization": "Modalidade", "sort": "Ordenar por", "apply": "Aplicar", "clear": "Limpar filtros",
+    "any": "Qualquer", "trendingNote": "Ordenação por tendências ignora os demais filtros.", "open": "Abrir filtros",
+    "sorts": { "popularity": "Popularidade", "recent": "Mais recentes", "rating": "Melhor avaliados", "oldest": "Mais antigos", "alpha": "A–Z", "trending": "Tendências" },
+    "monetizations": { "subscription": "Assinatura", "free": "Gratuito", "ads": "Gratuito com anúncios", "rent": "Aluguel", "buy": "Compra" }
+  },
+  "title": {
+    "original": "Título original", "director": "Direção", "creators": "Criação", "cast": "Elenco", "countries": "País", "genres": "Gêneros",
+    "runtime": "Duração", "certification": "Classificação", "overview": "Sinopse", "noOverview": "Sinopse não disponível neste idioma.",
+    "related": "Títulos relacionados", "recommendations": "Recomendações", "seasons": "Temporadas", "episodes": "Episódios", "status": "Status",
+    "firstAir": "Estreia", "lastEpisode": "Último episódio", "nextEpisode": "Próximo episódio", "season": "Temporada {n}",
+    "episodesCount": "{n} episódios", "markWatched": "Marcar como assistido", "watched": "Assistido", "episodesNote": "A FilmFlix não reproduz episódios. Consulte as plataformas oficiais.",
+    "articles": "Artigos relacionados", "ratingFrom": "Nota {value} ({source})"
+  },
+  "offers": {
+    "title": "Onde assistir {title}", "tabs": { "all": "Todas", "subscription": "Assinatura", "free": "Gratuito", "ads": "Gratuito com anúncios", "rent": "Aluguel", "buy": "Compra" },
+    "watchOn": "Assistir na plataforma", "checkAvailability": "Consultar disponibilidade", "empty": "Não encontramos ofertas para esta região no momento.",
+    "emptyTab": "Nenhuma oferta nesta modalidade.", "error": "Não foi possível consultar a disponibilidade agora. Isso é uma falha temporária da fonte, não ausência de oferta.",
+    "notConfigured": "Fonte de disponibilidade não configurada.", "updated": "Última atualização: {date}", "dataBy": "Dados de disponibilidade:",
+    "noDirectLink": "A fonte não fornece link direto para este serviço.", "price": "Preço", "quality": "Qualidade", "demo": "Ofertas fictícias de demonstração.",
+    "disclaimer": "Disponibilidade e preços podem mudar. Confirme na plataforma antes de assinar, alugar ou comprar."
+  },
+  "lists": {
+    "favorites": "Favoritos", "watchlist": "Minha lista", "emptyFavorites": "Você ainda não adicionou favoritos.", "emptyWatchlist": "Sua lista está vazia.",
+    "add": "Adicionar à minha lista", "remove": "Remover da minha lista", "localNote": "Salvo neste dispositivo. Entre para sincronizar entre dispositivos.",
+    "syncedNote": "Sincronizado com sua conta."
+  },
+  "states": {
+    "emptyTitle": "Nada por aqui", "errorTitle": "Algo deu errado", "errorBody": "Não conseguimos carregar este conteúdo. Tente novamente em instantes.",
+    "sourceError": "A fonte de dados está indisponível no momento.", "notFoundTitle": "Página não encontrada", "notFoundBody": "O endereço pode ter mudado ou o conteúdo não existe."
+  },
+  "pages": {
+    "movies": { "title": "Filmes", "description": "Explore filmes e descubra onde assistir em {region}." },
+    "tv": { "title": "Séries", "description": "Explore séries e descubra onde assistir em {region}." },
+    "new": { "title": "Lançamentos", "description": "Lançamentos nos cinemas e recentes no streaming em {region}.", "cinemas": "Em cartaz nos cinemas", "upcoming": "Em breve nos cinemas", "streaming": "Recentes no streaming" },
+    "popular": { "title": "Populares", "description": "Os filmes e séries mais populares agora." },
+    "top10": { "title": "Top 10 da semana", "description": "Os títulos em tendência na semana, segundo a TMDB.", "methodology": "Metodologia: lista /trending/all/week da TMDB, baseada em popularidade (visitas, votos, favoritos e listas na TMDB). Não representa audiência nas plataformas." },
+    "genres": { "title": "Gêneros", "description": "Navegue por gênero de filmes e séries.", "item": "{genre}: filmes e séries", "itemDescription": "Filmes e séries de {genre} e onde assistir em {region}." },
+    "providers": { "title": "Plataformas", "description": "Serviços de streaming disponíveis em {region}.", "item": "Catálogo {provider}", "itemDescription": "Filmes e séries disponíveis em {provider} em {region}." },
+    "free": { "title": "Gratuitos e legais", "description": "Filmes e séries para assistir de graça, legalmente, com ou sem anúncios." },
+    "blog": { "title": "Blog", "description": "Guias de onde assistir, lançamentos, recomendações e notícias verificadas.", "empty": "Nenhum artigo publicado ainda.", "by": "Por {author}", "published": "Publicado em {date}", "updated": "Atualizado em {date}" },
+    "search": { "title": "Buscar" },
+    "myList": { "title": "Minha lista" },
+    "favorites": { "title": "Favoritos" }
+  },
+  "auth": {
+    "title": "Entrar na FilmFlix", "signupTitle": "Criar conta", "email": "E-mail", "password": "Senha", "submit": "Entrar", "signup": "Criar conta",
+    "toSignup": "Não tem conta? Cadastre-se", "toLogin": "Já tem conta? Entrar", "forgot": "Esqueci minha senha", "resetSent": "Se o e-mail existir, enviaremos um link de recuperação.",
+    "confirmSent": "Enviamos um link de confirmação para o seu e-mail.", "google": "Continuar com Google", "notConfigured": "Login indisponível: Supabase não configurado neste ambiente. Suas listas ficam salvas neste dispositivo.",
+    "logout": "Sair", "error": "Não foi possível concluir. Verifique os dados e tente novamente.", "passwordHint": "Mínimo de 8 caracteres.",
+    "newPassword": "Nova senha", "updatePassword": "Atualizar senha", "passwordUpdated": "Senha atualizada."
+  },
+  "account": {
+    "title": "Minha conta", "preferences": "Preferências", "favoriteGenres": "Gêneros preferidos", "favoriteProviders": "Plataformas que assino",
+    "history": "Guardar histórico de buscas neste dispositivo", "deleteAccount": "Excluir conta", "deleteWarning": "Esta ação é permanente e remove sua conta, listas e preferências.",
+    "deleteConfirm": "Digite EXCLUIR para confirmar", "deleted": "Conta excluída.", "saved": "Preferências salvas.", "displayName": "Nome de exibição"
+  },
+  "locale": { "country": "País", "language": "Idioma", "choose": "País e idioma", "apply": "Aplicar", "suggestion": "Parece que você está em {country}. Deseja ver o catálogo de lá?", "switch": "Trocar", "dismiss": "Agora não" },
+  "footer": {
+    "about": "Sobre", "contact": "Contato", "privacy": "Privacidade", "terms": "Termos de uso", "cookies": "Cookies", "editorial": "Política editorial",
+    "advertising": "Publicidade", "affiliates": "Afiliados", "copyright": "Direitos autorais", "credits": "Créditos e atribuições", "corrections": "Correções",
+    "independence": "A FilmFlix é um guia independente. Não hospedamos, transmitimos nem vendemos filmes ou séries; direcionamos para serviços oficiais.",
+    "tmdb": "Este produto usa a API da TMDB, mas não é endossado nem certificado pela TMDB.", "justwatch": "Dados de disponibilidade fornecidos pela JustWatch via TMDB.",
+    "explore": "Explorar", "company": "FilmFlix", "legal": "Legal", "social": "Redes sociais", "cookieSettings": "Preferências de cookies", "rights": "© {year} FilmFlix."
+  },
+  "consent": {
+    "title": "Sua privacidade", "body": "Usamos cookies essenciais para o funcionamento do site. Com sua permissão, também usamos cookies de análise (Google Analytics) e de publicidade. Você pode mudar a escolha a qualquer momento.",
+    "acceptAll": "Aceitar todos", "rejectAll": "Recusar opcionais", "customize": "Personalizar", "save": "Salvar escolhas", "necessary": "Essenciais (sempre ativos)",
+    "analytics": "Análise", "ads": "Publicidade"
+  },
+  "ads": { "label": "Publicidade" },
+  "share": { "title": "Compartilhar", "copy": "Copiar link" },
+  "trailer": { "title": "Trailer: {title}", "unavailable": "Trailer oficial indisponível." },
+  "offline": { "title": "Você está offline", "body": "Verifique sua conexão. Páginas visitadas recentemente podem estar disponíveis." }
+}

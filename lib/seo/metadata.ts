@@ -1,0 +1,69 @@
+import 'server-only';
+import type { Metadata } from 'next';
+import { enabledRegions, hreflangFor, type RegionConfig, type RegionKey } from '@/config/regions';
+import { publicEnv } from '@/lib/env';
+import { isDemoMode } from '@/lib/env.server';
+import { absoluteUrl } from '@/lib/paths';
+import { truncate } from '@/utils/text';
+
+export interface BuildMetaInput {
+  title: string;
+  description: string;
+  /** Caminho canônico público desta região */
+  path: string;
+  region: RegionConfig;
+  /** Equivalentes publicados em outras regiões (para hreflang recíproco). Função recebe a região. */
+  alternates?: (region: RegionKey) => string | null;
+  image?: string | null;
+  type?: 'website' | 'article' | 'video.movie' | 'video.tv_show';
+  noindex?: boolean;
+  nofollow?: boolean;
+  /** Título já inclui a marca? */
+  absoluteTitle?: boolean;
+}
+
+/** Metadados padronizados: canonical autorreferente, hreflang recíproco, OG e Twitter. */
+export function buildMetadata(i: BuildMetaInput): Metadata {
+  const canonical = absoluteUrl(i.path);
+  const languages: Record<string, string> = {};
+  if (i.alternates) {
+    for (const r of enabledRegions()) {
+      const p = i.alternates(r.key);
+      if (p) languages[hreflangFor(r)] = absoluteUrl(p);
+    }
+    // x-default → versão US quando existir (inglês como padrão internacional)
+    const xd = i.alternates('us');
+    if (xd && Object.keys(languages).length > 1) languages['x-default'] = absoluteUrl(xd);
+  }
+  const demo = isDemoMode();
+  const index = !demo && !i.noindex;
+  const description = truncate(i.description, 160);
+  const ogType = i.type === 'video.movie' || i.type === 'video.tv_show' ? i.type : i.type === 'article' ? 'article' : 'website';
+  return {
+    title: i.absoluteTitle ? { absolute: i.title } : i.title,
+    description,
+    alternates: { canonical, languages: Object.keys(languages).length > 1 ? languages : undefined },
+    robots: { index, follow: !i.nofollow, googleBot: { index, follow: !i.nofollow, 'max-image-preview': 'large' } },
+    openGraph: {
+      title: i.title,
+      description,
+      url: canonical,
+      siteName: publicEnv.siteName,
+      locale: hreflangFor(i.region).replace('-', '_'),
+      type: ogType as 'website',
+      images: i.image ? [{ url: i.image }] : [{ url: absoluteUrl('/brand/og-default.png'), width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: i.title,
+      description,
+      images: i.image ? [i.image] : [absoluteUrl('/brand/og-default.png')],
+    },
+  };
+}
+
+/** Templates de título "Onde assistir" (sobrescrevíveis via seo_metadata). */
+export function whereToWatchTitle(locale: string, title: string, year: number | null): string {
+  const y = year ? ` (${year})` : '';
+  return locale.startsWith('pt') ? `Onde assistir ${title}${y} online? | FilmFlix` : `Where to watch ${title}${y} online | FilmFlix`;
+}
