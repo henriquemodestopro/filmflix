@@ -19,6 +19,8 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getStreamingService } from '@/services/streaming';
 import { generateJson, isAiConfigured } from '@/services/ai/llm';
 import { ARTICLE_FORMATS, buildArticleFacts, writeArticleDraft } from '@/services/ai/article-writer';
+import { BATCH_LIMITS, pickForGenre, yearRange, type BatchItem } from '@/services/ai/batch-plan';
+import { DEFAULT_FILTERS } from '@/features/catalog/filters';
 
 export type ActionState = { ok: boolean; message: string; data?: unknown } | null;
 
@@ -341,36 +343,36 @@ const aiArticleSchema = z.object({
   locale: z.enum(['pt-BR', 'en-US']),
 });
 
-/**
- * Gera um RASCUNHO com IA a partir de dados reais do TMDB e abre no editor.
- * Nunca publica: a publicação continua exigindo a revisão editorial (banco + editor).
- */
-export async function generateAiArticleAction(_: ActionState, form: FormData): Promise<ActionState> {
-  let articleId: string;
-  try {
-    const p = aiArticleSchema.parse({
-      type: form.get('type'), tmdbId: form.get('tmdbId'), focusKeyword: form.get('focusKeyword'), format: form.get('format'), locale: form.get('locale'),
-    });
-    const { userId } = await requireAdminForAction();
-    if (!isAiConfigured()) return { ok: false, message: 'IA não configurada: cadastre GROQ_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente.' };
-    if (catalogSource() !== 'tmdb') return { ok: false, message: 'Requer o TMDB configurado (TMDB_API_TOKEN): artigos só usam dados reais.' };
-    if (!rateLimit(`ai-article:${userId}`, 15, 60 * 60_000).ok) return { ok: false, message: 'Limite de 15 rascunhos por hora atingido. Tente mais tarde.' };
+const AI_HOURLY_LIMIT = 60;
 
-    const region = p.locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
-    const ctx = { region, language: region.contentLanguage };
-    const details = await getCatalog().details(p.type, p.tmdbId, ctx);
-    if (!details.ok) return { ok: false, message: 'Título não encontrado na TMDB (confira o tipo e o ID).' };
-    const offers = await getStreamingService()
-      .getOffers({ mediaType: p.type, tmdbId: p.tmdbId, apiRegion: region.apiRegion, currency: region.currency })
-      .catch(() => null);
-    const facts = buildArticleFacts({ details: details.data, offers, region: region.key, regionName: region.name[p.locale], locale: p.locale });
-    const { draft, score, failed, model } = await writeArticleDraft(
-      facts,
-      { focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host },
-      generateJson,
-    );
+/** Pré-condições comuns às ações de IA. Retorna mensagem de erro ou o usuário. */
+async function aiPreflight(): Promise<{ userId: string } | { error: string }> {
+  const { userId } = await requireAdminForAction();
+  if (!isAiConfigured()) return { error: 'IA não configurada: cadastre GROQ_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente.' };
+  if (catalogSource() !== 'tmdb') return { error: 'Requer o TMDB configurado (TMDB_API_TOKEN): artigos só usam dados reais.' };
+  return { userId };
+}
 
-    articleId = await withAdmin('article.ai_draft', { type: 'article' }, async (sb) => {
+/** Gera e salva UM rascunho. Nunca publica: publicar exige revisão editorial (editor + banco). */
+async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string): Promise<{ id: string; score: number }> {
+  if (!rateLimit(`ai-article:${userId}`, AI_HOURLY_LIMIT, 60 * 60_000).ok) {
+    throw new Error(`Limite de ${AI_HOURLY_LIMIT} rascunhos por hora atingido. Tente mais tarde.`);
+  }
+  const region = p.locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
+  const ctx = { region, language: region.contentLanguage };
+  const details = await getCatalog().details(p.type, p.tmdbId, ctx);
+  if (!details.ok) throw new Error('Título não encontrado na TMDB (confira o tipo e o ID).');
+  const offers = await getStreamingService()
+    .getOffers({ mediaType: p.type, tmdbId: p.tmdbId, apiRegion: region.apiRegion, currency: region.currency })
+    .catch(() => null);
+  const facts = buildArticleFacts({ details: details.data, offers, region: region.key, regionName: region.name[p.locale], locale: p.locale });
+  const { draft, score, failed, model } = await writeArticleDraft(
+    facts,
+    { focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host },
+    generateJson,
+  );
+
+  const id = await withAdmin('article.ai_draft', { type: 'article' }, async (sb) => {
       const { data, error } = await sb.from('articles').insert({
         author_id: userId, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
       }).select('id').single();
@@ -393,13 +395,94 @@ export async function generateAiArticleAction(_: ActionState, form: FormData): P
       await sb.from('articles').delete().eq('id', data.id);
       throw new Error('Não foi possível gerar um slug único.');
     });
-    logger.info('ai.article_draft', { model, score, failed: failed.map((c) => c.id) });
-    updateTag('articles');
+  logger.info('ai.article_draft', { model, score, failed: failed.map((c) => c.id) });
+  updateTag('articles');
+  return { id, score };
+}
+
+/** Um rascunho a partir do formulário; abre direto no editor. */
+export async function generateAiArticleAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let articleId: string;
+  try {
+    const p = aiArticleSchema.parse({
+      type: form.get('type'), tmdbId: form.get('tmdbId'), focusKeyword: form.get('focusKeyword'), format: form.get('format'), locale: form.get('locale'),
+    });
+    const pre = await aiPreflight();
+    if ('error' in pre) return { ok: false, message: pre.error };
+    articleId = (await createAiDraft(p, pre.userId)).id;
     revalidatePath('/admin/articles');
   } catch (e) {
     return fail(e);
   }
   redirect(`/admin/articles/${articleId}?locale=${form.get('locale') === 'en-US' ? 'en-US' : 'pt-BR'}&ai=1`);
+}
+
+/** Um item do lote (chamado em sequência pelo navegador, um por requisição, para caber no tempo da função). */
+export async function generateAiBatchItemAction(input: unknown): Promise<ActionState> {
+  try {
+    const p = aiArticleSchema.parse(input);
+    const pre = await aiPreflight();
+    if ('error' in pre) return { ok: false, message: pre.error };
+    const r = await createAiDraft(p, pre.userId);
+    return { ok: true, message: `Rascunho criado (SEO ${r.score}/100).`, data: r };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const batchPlanSchema = z.object({
+  type: z.enum(['movie', 'tv']),
+  genres: z.array(z.coerce.number().int().positive()).min(1).max(BATCH_LIMITS.maxGenres),
+  perGenre: z.coerce.number().int().min(1).max(BATCH_LIMITS.maxPerGenre),
+  yearsBack: z.coerce.number().int().min(1).max(BATCH_LIMITS.maxYearsBack),
+  format: z.enum(ARTICLE_FORMATS),
+  locale: z.enum(['pt-BR', 'en-US']),
+});
+
+/**
+ * Planeja um lote: para cada gênero, os títulos mais populares lançados no período,
+ * sem repetir e pulando os que já têm artigo com a mesma palavra-chave.
+ */
+export async function planAiBatchAction(input: unknown): Promise<ActionState> {
+  try {
+    const p = batchPlanSchema.parse(input);
+    if (p.genres.length * p.perGenre > BATCH_LIMITS.maxTotal) return { ok: false, message: `Máximo de ${BATCH_LIMITS.maxTotal} artigos por lote.` };
+    const pre = await aiPreflight();
+    if ('error' in pre) return { ok: false, message: pre.error };
+    const region = p.locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
+    const ctx = { region, language: region.contentLanguage };
+    const catalog = getCatalog();
+    const genreList = await catalog.genres(p.type, ctx);
+    const names = new Map(genreList.ok ? genreList.data.map((g) => [g.id, g.name]) : []);
+    const { from, to } = yearRange(p.yearsBack);
+    const today = new Date().toISOString().slice(0, 10);
+
+    const admin = await getAdminSupabase();
+    const { data: existing } = admin
+      ? await admin.sb.from('article_translations').select('focus_keyword').eq('locale', p.locale).not('focus_keyword', 'is', null).limit(5000)
+      : { data: [] };
+    const existingKeywords = new Set((existing ?? []).map((r: { focus_keyword: string }) => r.focus_keyword));
+
+    const taken = new Set<string>();
+    const items: BatchItem[] = [];
+    const notes: string[] = [];
+    for (const genreId of p.genres) {
+      const genreName = names.get(genreId) ?? `Gênero ${genreId}`;
+      const picked: BatchItem[] = [];
+      for (let page = 1; page <= 5 && picked.length < p.perGenre; page++) {
+        const r = await catalog.discover(p.type, { ...DEFAULT_FILTERS, genres: [genreId], yearFrom: from, yearTo: to, sort: 'popularity', page }, ctx);
+        if (!r.ok || !r.data.results.length) break;
+        picked.push(...pickForGenre(r.data.results, { genreId, genreName, perGenre: p.perGenre - picked.length, format: p.format, locale: p.locale, today, taken, existingKeywords }));
+        if (page >= r.data.totalPages) break;
+      }
+      if (picked.length < p.perGenre) notes.push(`${genreName}: ${picked.length} de ${p.perGenre}`);
+      items.push(...picked);
+    }
+    const msg = `${items.length} títulos selecionados (${from}–${to}).` + (notes.length ? ` Menos que o pedido em: ${notes.join('; ')} (já têm artigo ou faltam títulos com dados).` : '');
+    return { ok: true, message: msg, data: items };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 /** Pré-visualização sanitizada no servidor (evita levar o sanitizador ao bundle do cliente). */

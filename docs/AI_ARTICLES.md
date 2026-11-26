@@ -10,7 +10,15 @@ publicar continua exigindo a confirmação de revisão editorial (regra do edito
 3. O servidor corrige o que dá para corrigir sem IA: slug a partir da palavra-chave, link para a página do título, link de fonte TMDB com atribuição, capa (backdrop do TMDB) com texto alternativo, H1 duplicado e description longa.
 4. Se algum item do checklist ainda falhar e houver tempo, a IA recebe a lista de pendências e corrige uma vez.
 
-Tipos de artigo: **Onde assistir**, **Vale a pena assistir? (sem spoilers)** e **Títulos parecidos**.
+Tipos de artigo: **Resenha + onde assistir** (resenha sem spoilers, baseada só nos dados, sem fingir que a IA assistiu), **Onde assistir**, **Vale a pena assistir? (sem spoilers)** e **Títulos parecidos**.
+
+## Lote por gênero
+Quadro **"Gerar vários rascunhos por gênero"**. Exemplo: 5 gêneros × 10 artigos, filmes lançados nos últimos 3 anos, tipo "Resenha + onde assistir".
+1. **Escolher títulos**: para cada gênero, pega os mais populares do período no TMDB, já lançados, com sinopse e pelo menos 20 votos. Não repete títulos entre gêneros e pula os que já têm artigo com a mesma palavra-chave. Por isso, rodar de novo continua de onde parou.
+2. **Gerar**: o navegador pede um rascunho por vez (cada um leva de 5 a 30 s), com uma pausa entre eles. Se as IAs gratuitas pedirem pausa por limite de uso, espera 1 minuto e tenta de novo. Dá para **pausar** e **continuar**.
+3. **Mantenha a aba aberta** até terminar. Para 50 artigos, conte de 15 a 30 minutos.
+
+Limites: até 10 gêneros, 20 por gênero e 100 por lote, além de 60 rascunhos por hora. Os planos gratuitos da Groq e do Gemini também têm cota diária. Se ela acabar, os itens ficam com erro e você continua no dia seguinte.
 
 ## Configuração (planos gratuitos)
 | Variável | Onde obter | Observação |
@@ -22,7 +30,7 @@ Tipos de artigo: **Onde assistir**, **Vale a pena assistir? (sem spoilers)** e *
 Na Netlify, cadastre as chaves em *Project configuration → Environment variables*, marcando **Contains secret values**, e faça um novo deploy.
 Também é preciso `TMDB_API_TOKEN`: sem TMDB a função fica desativada, porque artigos só usam dados reais.
 
-Limite: 15 rascunhos por hora por administrador.
+Limite: 60 rascunhos por hora por administrador.
 
 ## Revisão obrigatória antes de publicar
 A IA pode errar, por exemplo atribuindo a um personagem um detalhe que não está na sinopse. Antes de publicar:
@@ -37,6 +45,7 @@ Publique poucos artigos revisados e úteis, nunca centenas de rascunhos sem revi
 ## Código
 - `services/ai/llm.ts`: cliente Groq → Gemini (fetch, só no servidor).
 - `services/ai/article-writer.ts`: fatos, prompt, finalização, avaliação de SEO e correção.
-- `features/admin/actions.ts` → `generateAiArticleAction`.
-- `components/admin/AiArticleGenerator.tsx`: interface no admin.
-- Testes: `tests/unit/article-writer.test.ts`.
+- `services/ai/batch-plan.ts`: seleção dos títulos do lote.
+- `features/admin/actions.ts` → `generateAiArticleAction`, `planAiBatchAction`, `generateAiBatchItemAction`.
+- `components/admin/AiArticleGenerator.tsx` e `AiBatchGenerator.tsx`: interface no admin.
+- Testes: `tests/unit/article-writer.test.ts`, `tests/unit/ai-batch-plan.test.ts`.

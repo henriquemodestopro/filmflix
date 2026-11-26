@@ -1,9 +1,31 @@
 /** Formatos de artigo gerados por IA (compartilhado entre cliente e servidor, sem dependências). */
-export const ARTICLE_FORMATS = ['where-to-watch', 'guide', 'similar'] as const;
+export const ARTICLE_FORMATS = ['review', 'where-to-watch', 'guide', 'similar'] as const;
 export type ArticleFormat = (typeof ARTICLE_FORMATS)[number];
 
 export const FORMAT_LABELS: Record<ArticleFormat, string> = {
+  review: 'Resenha + onde assistir',
   'where-to-watch': 'Onde assistir (guia de disponibilidade)',
   guide: 'Vale a pena assistir? (guia sem spoilers)',
   similar: 'Títulos parecidos (lista de recomendações)',
 };
+
+const KEYWORDS: Record<'pt-BR' | 'en-US', Record<ArticleFormat, (t: string, type: 'movie' | 'tv') => string>> = {
+  'pt-BR': {
+    review: (t) => `${t} resenha`,
+    'where-to-watch': (t) => `onde assistir ${t}`,
+    guide: (t) => `vale a pena assistir ${t}`,
+    similar: (t, type) => (type === 'tv' ? `séries parecidas com ${t}` : `filmes parecidos com ${t}`),
+  },
+  'en-US': {
+    review: (t) => `${t} review`,
+    'where-to-watch': (t) => `where to watch ${t}`,
+    guide: (t) => `is ${t} worth watching`,
+    similar: (t, type) => `${type === 'tv' ? 'shows' : 'movies'} like ${t}`,
+  },
+};
+
+/** Palavra-chave sugerida: como as pessoas pesquisam, em minúsculas, sem pontuação, até 70 caracteres. */
+export function suggestKeyword(format: ArticleFormat, title: string, type: 'movie' | 'tv', locale: 'pt-BR' | 'en-US'): string {
+  const clean = title.toLowerCase().replace(/[:;!?¿¡"“”()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  return KEYWORDS[locale][format](clean, type).slice(0, 70).trim();
+}

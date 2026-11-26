@@ -2,15 +2,9 @@
 import { useActionState, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { generateAiArticleAction, searchTmdbAction } from '@/features/admin/actions';
-import { ARTICLE_FORMATS, FORMAT_LABELS, type ArticleFormat } from '@/services/ai/article-formats';
+import { ARTICLE_FORMATS, FORMAT_LABELS, suggestKeyword, type ArticleFormat } from '@/services/ai/article-formats';
 
 type Hit = { id: number; type: 'movie' | 'tv'; title: string; year: number | null };
-
-const KEYWORD_TEMPLATE: Record<ArticleFormat, (t: string) => string> = {
-  'where-to-watch': (t) => `onde assistir ${t}`,
-  guide: (t) => `vale a pena assistir ${t}`,
-  similar: (t) => `filmes parecidos com ${t}`,
-};
 
 /**
  * Gera um rascunho de artigo com IA a partir de um título real do TMDB.
@@ -20,20 +14,20 @@ export function AiArticleGenerator({ configured }: { configured: boolean }) {
   const [search, searchAction, searching] = useActionState(searchTmdbAction, null);
   const [gen, genAction, generating] = useActionState(generateAiArticleAction, null);
   const [picked, setPicked] = useState<Hit | null>(null);
-  const [format, setFormat] = useState<ArticleFormat>('where-to-watch');
+  const [format, setFormat] = useState<ArticleFormat>('review');
   const [keyword, setKeyword] = useState('');
   const [locale, setLocale] = useState<'pt-BR' | 'en-US'>('pt-BR');
 
-  const pick = (h: Hit, f = format) => {
+  const pick = (h: Hit, f = format, l = locale) => {
     setPicked(h);
-    setKeyword(KEYWORD_TEMPLATE[f](h.title.toLowerCase()).slice(0, 70));
+    setKeyword(suggestKeyword(f, h.title, h.type, l));
   };
 
   return (
     <section aria-labelledby="ai-h" className="space-y-4 rounded-xl border border-line bg-bg-2 p-4">
       <div className="flex items-center gap-2">
         <Sparkles className="size-5 text-accent" aria-hidden />
-        <h2 id="ai-h" className="text-lg font-bold">Gerar rascunho com IA</h2>
+        <h2 id="ai-h" className="text-lg font-bold">Gerar um rascunho com IA</h2>
       </div>
       <p className="text-sm text-muted">
         A IA escreve usando apenas dados reais do TMDB (sinopse, elenco, gêneros, onde assistir) e segue o checklist de SEO.
@@ -82,7 +76,7 @@ export function AiArticleGenerator({ configured }: { configured: boolean }) {
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-semibold">Idioma</span>
-              <select name="locale" value={locale} onChange={(e) => setLocale(e.target.value as 'pt-BR' | 'en-US')} className="input">
+              <select name="locale" value={locale} onChange={(e) => { const l = e.target.value as 'pt-BR' | 'en-US'; setLocale(l); pick(picked, format, l); }} className="input">
                 <option value="pt-BR">Português (Brasil) — /br</option>
                 <option value="en-US">English (US) — /us</option>
               </select>

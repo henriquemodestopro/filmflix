@@ -114,6 +114,8 @@ export function buildArticleFacts(input: {
 
 const FORMAT_BRIEF: Record<ArticleLocale, Record<ArticleFormat, string>> = {
   'pt-BR': {
+    review:
+      'Resenha editorial SEM spoilers + onde assistir. Você NÃO assistiu ao título: nunca escreva "assisti", "vi" ou impressões pessoais de cenas; a análise se baseia apenas nos fatos (premissa, gêneros, direção, elenco, duração, classificação, nota TMDB). Seções sugeridas (H2): resumo sem spoilers; análise (o que a premissa, o gênero e a equipe prometem, para quem é indicado e para quem não é); recepção (somente a nota TMDB fornecida, citando a fonte e o número de votos); onde assistir (somente "availability", com a data da consulta); veredito; perguntas frequentes (H3).',
     'where-to-watch':
       'Guia "onde assistir". Seções sugeridas (H2): onde assistir hoje (somente o que está em "availability"; se estiver vazio, diga que não há oferta de streaming registrada na região na data da consulta; se for null, diga que a disponibilidade deve ser conferida na página do título); sobre o que é (sem spoilers); elenco e ficha técnica; vale a pena?; perguntas frequentes (H3 por pergunta).',
     guide:
@@ -122,6 +124,8 @@ const FORMAT_BRIEF: Record<ArticleLocale, Record<ArticleFormat, string>> = {
       'Lista de títulos parecidos. Abra explicando o que caracteriza o título base (gêneros, tom geral sem spoilers). Depois um H2 com a lista: um H3 por item de "similar", cada um com link interno para sua URL. Sobre cada item, fale apenas do que é seguro (nome e ano) e conecte ao título base de forma genérica — NÃO invente sinopse, elenco ou dados dos itens da lista. Termine com uma seção sobre onde assistir o título base.',
   },
   'en-US': {
+    review:
+      'Spoiler-free editorial review + where to watch. You have NOT watched the title: never write "I watched", "I saw" or personal impressions of scenes; the analysis relies only on the facts (premise, genres, director, cast, runtime, rating, TMDB score). Suggested H2 sections: spoiler-free summary; analysis (what the premise, genre and crew promise, who it is and is not for); reception (only the provided TMDB score, citing the source and vote count); where to watch (only "availability", with the check date); verdict; FAQ (H3).',
     'where-to-watch':
       '"Where to watch" guide. Suggested H2 sections: where to watch now (only what is in "availability"; if empty, say no streaming offer is listed in the region as of the check date; if null, say availability should be checked on the title page); what it is about (no spoilers); cast and credits; is it worth watching?; FAQ (one H3 per question).',
     guide:
