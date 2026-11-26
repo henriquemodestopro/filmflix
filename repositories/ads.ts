@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getPublicSupabase } from '@/lib/supabase/server';
 import { isAdsConfigured } from '@/lib/env';
+import { catalogSource } from '@/lib/env.server';
 import type { AdPlacement } from '@/components/AdSlot';
 
 export interface AdConfig {
@@ -13,7 +14,8 @@ export interface AdConfig {
 /** Blocos ativos para região/página. Retorna [] se anúncios não estiverem habilitados. */
 export const getActiveAds = unstable_cache(
   async (region: string, pageType: string): Promise<AdConfig[]> => {
-    if (!isAdsConfigured()) return [];
+    // Sem anúncios fora do catálogo TMDB licenciado: dados OMDb/demonstração são só para testes não comerciais.
+    if (!isAdsConfigured() || catalogSource() !== 'tmdb') return [];
     const sb = getPublicSupabase();
     if (!sb) return [];
     const now = new Date().toISOString();

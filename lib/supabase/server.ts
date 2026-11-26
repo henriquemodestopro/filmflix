@@ -34,6 +34,18 @@ export function getServiceSupabase(): SupabaseClient | null {
   });
 }
 
+/**
+ * Cliente para o painel administrativo, SOMENTE após getAdminContext() confirmar o papel.
+ * Com chave secreta: service_role. Sem ela: a sessão do próprio administrador
+ * (chave publicável + cookies), e o banco autoriza pelas políticas RLS (is_staff/is_admin).
+ */
+export async function getAdminSupabase(): Promise<{ sb: SupabaseClient; privileged: boolean } | null> {
+  const svc = getServiceSupabase();
+  if (svc) return { sb: svc, privileged: true };
+  const session = await getServerSupabase();
+  return session ? { sb: session, privileged: false } : null;
+}
+
 /** Cliente anônimo sem cookies para leituras públicas cacheáveis (ex.: artigos publicados). */
 export function getPublicSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;

@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, writeArticleDraft } from '@/services/ai/article-writer';
+import { parseJsonLoose } from '@/services/ai/llm';
+import type { TitleDetails } from '@/types/catalog';
+import type { OffersResult } from '@/types/streaming';
+
+const details: TitleDetails = {
+  id: 157336, mediaType: 'movie', title: 'Interestelar', originalTitle: 'Interstellar', year: 2014, releaseDate: '2014-11-06',
+  overview: 'Uma equipe de exploradores viaja por um buraco de minhoca.', posterPath: '/poster.jpg', backdropPath: '/backdrop.jpg',
+  rating: 8.4, voteCount: 30000, ratingSource: 'tmdb', genreIds: [878], popularity: 100, tagline: null, runtime: 169,
+  genres: [{ id: 878, name: 'Ficção científica' }], status: 'Released', certification: '10', directors: ['Christopher Nolan'], creators: [],
+  cast: [{ id: 1, name: 'Matthew McConaughey', character: 'Cooper', profilePath: null }], countries: [{ code: 'US', name: 'Estados Unidos' }],
+  originalLanguage: 'en', trailer: null,
+  recommendations: [{ id: 27205, mediaType: 'movie', title: 'A Origem', originalTitle: 'Inception', year: 2010, releaseDate: null, overview: '', posterPath: null, backdropPath: null, rating: null, voteCount: null, ratingSource: 'tmdb', genreIds: [], popularity: null }],
+  similar: [], numberOfSeasons: null, numberOfEpisodes: null, firstAirDate: null, lastAirDate: null, lastEpisode: null, nextEpisode: null, seasons: [],
+  fetchedAt: '2026-11-26T00:00:00Z',
+} as unknown as TitleDetails;
+
+const offers: OffersResult = {
+  status: 'ok', source: 'tmdb', aggregatorUrl: null, attribution: null, fetchedAt: '2026-11-26T10:00:00Z',
+  offers: [
+    { titleId: 157336, titleType: 'movie', providerId: 'tmdb:8', providerName: 'Netflix', providerLogo: null, region: 'BR', monetization: 'subscription', price: null, currency: null, quality: null, audioLanguages: null, subtitleLanguages: null, url: null, urlKind: null, source: 'tmdb', updatedAt: '' },
+    { titleId: 157336, titleType: 'movie', providerId: 'tmdb:8', providerName: 'Netflix', providerLogo: null, region: 'BR', monetization: 'subscription', price: null, currency: null, quality: null, audioLanguages: null, subtitleLanguages: null, url: null, urlKind: null, source: 'tmdb', updatedAt: '' },
+  ],
+};
+
+const facts = buildArticleFacts({ details, offers, region: 'br', regionName: 'Brasil', locale: 'pt-BR' });
+const opts = { focusKeyword: 'onde assistir interestelar', format: 'where-to-watch' as const, locale: 'pt-BR' as const, siteName: 'FilmFlix', siteHost: 'filmflix.test' };
+
+function goodBody() {
+  const filler = 'O filme acompanha uma jornada pelo espaço com muita emoção e ciência. '.repeat(60);
+  return `Quer saber onde assistir interestelar hoje? Este guia responde.\n\n## Onde assistir interestelar\n\n${filler}\n\nVeja [Interestelar](${facts.links.titlePage}) e a fonte [TMDB](${facts.links.source}). Ainda sobre onde assistir interestelar: confira.`;
+}
+
+describe('rascunhos de artigos com IA', () => {
+  it('monta fatos reais, sem duplicar ofertas e com links internos', () => {
+    expect(facts.availability).toEqual([{ provider: 'Netflix', type: 'assinatura' }]);
+    expect(facts.availabilityCheckedAt).toBe('2026-11-26');
+    expect(facts.links.titlePage).toMatch(/^\/br\/.+-157336$/);
+    expect(facts.links.source).toBe('https://www.themoviedb.org/movie/157336');
+    expect(facts.similar[0]?.url).toMatch(/-27205$/);
+    expect(facts.cover.url).toContain('/w1280/backdrop.jpg');
+  });
+
+  it('disponibilidade desconhecida vira null (não "sem ofertas")', () => {
+    const f = buildArticleFacts({ details, offers: { ...offers, status: 'error', offers: [] }, region: 'br', regionName: 'Brasil', locale: 'pt-BR' });
+    expect(f.availability).toBeNull();
+  });
+
+  it('prompt exige usar só os fatos e inclui a palavra-chave', () => {
+    const p = buildPrompt(facts, opts);
+    expect(p.system).toContain('SOMENTE os fatos');
+    expect(p.system).toContain('onde assistir interestelar');
+    expect(p.user).toContain('"tmdbId": 157336');
+  });
+
+  it('finaliza: slug da palavra-chave, remove H1 e garante links obrigatórios', () => {
+    const d = finalizeDraft({ title: 'Onde assistir Interestelar', metaTitle: 'x', metaDescription: 'y', excerpt: '', coverAlt: '', tags: ['ficção'], body: `# H1 duplicado\n\n${'texto '.repeat(60)}` }, facts, opts);
+    expect(d.slug).toBe('onde-assistir-interestelar');
+    expect(d.body.startsWith('# ')).toBe(false);
+    expect(d.body).toContain(`](${facts.links.titlePage})`);
+    expect(d.body).toContain(facts.links.source);
+    expect(d.coverAlt).toBe('Interestelar (2014)');
+  });
+
+  it('corta meta description longa sem passar de 160 caracteres', () => {
+    const long = 'Descubra onde assistir interestelar no Brasil em 2026. Consulte as plataformas disponíveis, saiba como acessar e aproveite ao máximo este clássico de ficção científica.';
+    const d = finalizeDraft({ title: 'Interestelar', metaTitle: '', metaDescription: long, excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(60) }, facts, opts);
+    expect(long.length).toBeGreaterThan(160);
+    expect(d.metaDescription.length).toBeLessThanOrEqual(160);
+    expect(d.metaDescription.length).toBeGreaterThanOrEqual(120);
+    expect(d.metaDescription.startsWith('Descubra onde assistir interestelar')).toBe(true);
+  });
+
+  it('rascunho bem feito passa o checklist inteiro', () => {
+    const d = finalizeDraft({
+      title: 'Onde assistir Interestelar', tags: [],
+      metaTitle: 'Onde assistir interestelar online hoje', // 38
+      metaDescription: 'Descubra onde assistir interestelar no streaming do Brasil, com plataformas, modalidades e dicas para escolher a melhor opção hoje mesmo.',
+      excerpt: 'Guia.', coverAlt: 'Cena de Interestelar', body: goodBody(),
+    }, facts, opts);
+    const ev = evaluateDraft(d, opts.siteHost);
+    expect(ev.failed.map((c) => c.id)).toEqual([]);
+    expect(ev.score).toBe(100);
+  });
+
+  it('pede correção quando o checklist falha e fica com a melhor versão', async () => {
+    const calls: string[] = [];
+    let n = 0;
+    const llm = async (p: { user: string }) => {
+      calls.push(p.user);
+      n++;
+      return n === 1
+        ? { model: 'fake', json: { title: 'Interestelar', metaTitle: 'curto', metaDescription: 'curta', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) } }
+        : { model: 'fake2', json: { title: 'Onde assistir Interestelar', metaTitle: 'Onde assistir interestelar online hoje', metaDescription: 'Descubra onde assistir interestelar no streaming do Brasil, com plataformas, modalidades e dicas para escolher a melhor opção hoje mesmo.', excerpt: '', coverAlt: 'x', tags: [], body: goodBody() } };
+    };
+    const r = await writeArticleDraft(facts, opts, llm);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toContain('Meta title entre 30 e 60 caracteres');
+    expect(r.model).toBe('fake2');
+    expect(r.failed).toEqual([]);
+  });
+
+  it('não pede correção sem tempo restante', async () => {
+    let t = 0;
+    let n = 0;
+    const llm = async () => { n++; t += 20_000; return { model: 'fake', json: { title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) } }; };
+    const r = await writeArticleDraft(facts, opts, llm, () => t);
+    expect(n).toBe(1);
+    expect(r.failed.length).toBeGreaterThan(0);
+  });
+
+  it('prompt de correção traz números atuais', () => {
+    const d = finalizeDraft({ title: 'Interestelar', metaTitle: 'abc', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) }, facts, opts);
+    const { failed } = evaluateDraft(d, opts.siteHost);
+    expect(buildRepairPrompt(d, failed, 'pt-BR')).toContain('metaTitle 3 caracteres');
+  });
+
+  it('aceita JSON com cercas de código', () => {
+    expect(parseJsonLoose('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(parseJsonLoose('Aqui está: {"a":2} fim')).toEqual({ a: 2 });
+  });
+});

@@ -20,11 +20,12 @@ export async function POST(req: NextRequest) {
 
   const supabase = await getServerSupabase();
   const admin = getServiceSupabase();
-  if (!supabase || !admin) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   const { data } = await supabase.auth.getUser();
   if (!data.user) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
 
-  const { error } = await admin.auth.admin.deleteUser(data.user.id);
+  // Com chave secreta: Auth Admin API. Sem ela: RPC delete_own_account (migration 6), que só apaga auth.uid().
+  const { error } = admin ? await admin.auth.admin.deleteUser(data.user.id) : await supabase.rpc('delete_own_account');
   if (error) {
     logger.error('account.delete_failed', { code: error.code });
     return NextResponse.json({ error: 'failed' }, { status: 500 });

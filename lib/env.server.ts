@@ -26,6 +26,22 @@ export const serverEnv = {
   get omdbKey() {
     return clean(process.env.OMDB_API_KEY);
   },
+  /** IA gratuita para rascunhos de artigos (admin). Groq é o mais rápido; Gemini é a reserva. */
+  get groqKey() {
+    return clean(process.env.GROQ_API_KEY);
+  },
+  get groqModel() {
+    return clean(process.env.GROQ_MODEL) ?? 'openai/gpt-oss-120b';
+  },
+  get geminiKey() {
+    return clean(process.env.GEMINI_API_KEY);
+  },
+  get geminiModels() {
+    return (clean(process.env.GEMINI_MODEL) ?? 'gemini-3.8-flash,gemini-3.5-flash')
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+  },
 };
 
 /**

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ImportAction, ImportHistoryEntry, ImportedTitle } from '@/features/omdb-import/types';
 import { omdbDetailsSchema } from '@/services/omdb/schemas';
 import type { ImportStore, NewHistoryEntry } from './types';
+import { logger } from '@/lib/logger';
 
 type Row = { imdb_id: string; is_published: boolean; imported_at: string; data: unknown };
 
@@ -14,10 +15,17 @@ function fromRow(r: Row): ImportedTitle | null {
   return { ...(d as ImportedTitle), raw: raw.data, imdbId: r.imdb_id, isPublished: r.is_published, importedAt: r.imported_at };
 }
 
-/** Armazenamento no Supabase (tabelas da migration 20261125000005). Usa a chave secreta — só no servidor. */
+/**
+ * Armazenamento no Supabase (migrations 20261125000005/6). Só no servidor.
+ * privileged = chave secreta (service_role); caso contrário, sessão do administrador
+ * (escrita autorizada por RLS) ou cliente anônimo (somente leitura de publicados).
+ */
 export class SupabaseImportStore implements ImportStore {
   readonly kind = 'supabase' as const;
-  constructor(private readonly sb: SupabaseClient) {}
+  constructor(
+    private readonly sb: SupabaseClient,
+    private readonly opts: { privileged: boolean } = { privileged: false },
+  ) {}
 
   async listTitles(opts: { includeUnpublished?: boolean } = {}) {
     let q = this.sb.from('omdb_titles').select('imdb_id,is_published,imported_at,data').order('imported_at', { ascending: false }).limit(5000);
@@ -68,7 +76,8 @@ export class SupabaseImportStore implements ImportStore {
   }
 
   async addHistory(entry: NewHistoryEntry, actorId?: string | null) {
-    await this.sb.from('omdb_import_history').insert({
+    // Histórico é auxiliar: falha aqui não desfaz a importação, mas fica registrada no log.
+    const { error } = await this.sb.from('omdb_import_history').insert({
       imdb_id: entry.imdbId,
       title: entry.title,
       action: entry.action,
@@ -76,6 +85,7 @@ export class SupabaseImportStore implements ImportStore {
       batch_id: entry.batchId,
       actor_id: actorId ?? null,
     });
+    if (error) logger.warn('omdb_history.insert_error', { code: error.code });
   }
 
   async listHistory(limit: number): Promise<ImportHistoryEntry[]> {
@@ -97,7 +107,8 @@ export class SupabaseImportStore implements ImportStore {
   }
 
   async incrementUsage(provider: string, day: string, n: number) {
-    const { data, error } = await this.sb.rpc('increment_api_usage', { p_provider: provider, p_day: day, p_n: n });
+    const fn = this.opts.privileged ? 'increment_api_usage' : 'staff_increment_api_usage';
+    const { data, error } = await this.sb.rpc(fn, { p_provider: provider, p_day: day, p_n: n });
     if (error) throw new Error(`api_usage_daily: ${error.message}`);
     return Number(data) || 0;
   }

@@ -1,4 +1,5 @@
 import { isAdsConfigured, publicEnv } from '@/lib/env';
+import { catalogSource } from '@/lib/env.server';
 
 /**
  * ads.txt somente com registros reais: a linha do AdSense é derivada do ID de
@@ -7,7 +8,7 @@ import { isAdsConfigured, publicEnv } from '@/lib/env';
  * Sem anúncios habilitados → 404 (nenhum registro inventado).
  */
 export function GET() {
-  if (!isAdsConfigured()) return new Response('Not found', { status: 404 });
+  if (!isAdsConfigured() || catalogSource() !== 'tmdb') return new Response('Not found', { status: 404 });
   const pub = publicEnv.adsenseClientId!.replace(/^ca-/, '');
   const lines = [`google.com, ${pub}, DIRECT, f08c47fec0942fa0`];
   const extra = (process.env.ADS_TXT_EXTRA ?? '')

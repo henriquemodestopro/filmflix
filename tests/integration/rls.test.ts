@@ -217,3 +217,66 @@ describe('RLS — importação OMDb (migration 20261125000005)', () => {
     expect(r.rows[0]!.n).toBe(5);
   });
 });
+
+describe('RLS — admin pela sessão, sem chave secreta (migration 20261125000006)', () => {
+  const EDITOR = '44444444-4444-4444-4444-444444444444';
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${EDITOR}','editor@test');
+      insert into public.user_roles (user_id, role) values ('${EDITOR}', 'editor');`);
+  });
+
+  it('administrador importa, publica e grava histórico/auditoria em seu próprio nome', async () => {
+    await as(db, { role: 'authenticated', sub: ADMIN }, async () => {
+      await db.query(`insert into public.omdb_titles (imdb_id, media_type, title, data, fetched_at, imported_by) values ('tt0000010','movie','Sessão','{}',now(),'${ADMIN}')`);
+      await db.query(`update public.omdb_titles set is_published = false where imdb_id = 'tt0000010'`);
+      await db.query(`insert into public.omdb_import_history (imdb_id, title, action, actor_id) values ('tt0000010','Sessão','imported','${ADMIN}')`);
+      await db.query(`insert into public.admin_audit_logs (actor_id, action) values ('${ADMIN}', 'omdb.imported')`);
+    });
+    const r = await db.query<{ is_published: boolean }>(`select is_published from public.omdb_titles where imdb_id = 'tt0000010'`);
+    expect(r.rows[0]!.is_published).toBe(false);
+  });
+
+  it('histórico não aceita ator diferente do usuário logado nem usuário comum', async () => {
+    await expect(as(db, { role: 'authenticated', sub: ADMIN }, () => db.query(`insert into public.omdb_import_history (action, actor_id) values ('imported','${ALICE}')`))).rejects.toThrow();
+    await expect(as(db, { role: 'authenticated', sub: ALICE }, () => db.query(`insert into public.omdb_import_history (action, actor_id) values ('imported','${ALICE}')`))).rejects.toThrow();
+  });
+
+  it('cota pela sessão: staff incrementa; usuário comum e anônimo não', async () => {
+    const r = await as(db, { role: 'authenticated', sub: EDITOR }, () => db.query<{ n: number }>(`select public.staff_increment_api_usage('omdb', '2026-11-26', 4) as n`));
+    expect(r.rows[0]!.n).toBe(4);
+    await expect(as(db, { role: 'authenticated', sub: ALICE }, () => db.query(`select public.staff_increment_api_usage('omdb', '2026-11-26', 1)`))).rejects.toThrow();
+    await expect(as(db, { role: 'anon' }, () => db.query(`select public.staff_increment_api_usage('omdb', '2026-11-26', 1)`))).rejects.toThrow();
+    await expect(as(db, { role: 'authenticated', sub: EDITOR }, () => db.query(`select public.staff_increment_api_usage('omdb', '2026-11-26', -5)`))).rejects.toThrow();
+  });
+
+  it('contadores, locks e publicação agendada ficam fechados para anon/authenticated', async () => {
+    const calls = [
+      `select public.increment_search('abc', 'br', 1)`,
+      `select public.increment_click('x', 'movie', 1, 'br', 'free', false)`,
+      `select public.acquire_sync_lock('popular', 'br', 60)`,
+      `select public.publish_scheduled_articles()`,
+    ];
+    for (const sql of calls) {
+      await expect(as(db, { role: 'anon' }, () => db.query(sql)), sql).rejects.toThrow();
+      await expect(as(db, { role: 'authenticated', sub: ALICE }, () => db.query(sql)), sql).rejects.toThrow();
+    }
+  });
+
+  it('editor não gerencia anúncios nem papéis (exclusivo de admin)', async () => {
+    await expect(as(db, { role: 'authenticated', sub: EDITOR }, () => db.query(`insert into public.user_roles (user_id, role) values ('${EDITOR}', 'admin')`))).rejects.toThrow();
+    await expect(
+      as(db, { role: 'authenticated', sub: EDITOR }, () => db.query(`insert into public.advertisements (name, network, placement, status) values ('x','adsense','detail','draft')`)),
+    ).rejects.toThrow();
+  });
+
+  it('usuário exclui somente a própria conta; anônimo não pode', async () => {
+    const TEMP = '55555555-5555-5555-5555-555555555555';
+    await db.exec(`insert into auth.users (id, email) values ('${TEMP}','temp@test');`);
+    await expect(as(db, { role: 'anon' }, () => db.query(`select public.delete_own_account()`))).rejects.toThrow();
+    await as(db, { role: 'authenticated', sub: TEMP }, () => db.query(`select public.delete_own_account()`));
+    const left = await db.query(`select id from auth.users where id in ('${TEMP}', '${BOB}')`);
+    expect(left.rows).toHaveLength(1);
+    const prefs = await db.query(`select 1 from public.user_preferences where user_id = '${TEMP}'`);
+    expect(prefs.rows).toHaveLength(0);
+  });
+});

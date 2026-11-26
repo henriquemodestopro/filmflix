@@ -183,10 +183,19 @@ Objetivo: importar filmes e séries pela OMDb no admin e exibi-los no site. **So
 
 ## Próximos passos sugeridos
 1. Preencher `.env.local` com TMDB e rodar `npm run dev` para revisar o catálogo real.
-2. Criar o projeto Supabase, aplicar migrations, criar o primeiro admin, importar e publicar 100–300 títulos.
+2. Criar o projeto Supabase, preencher URL/Publishable/Secret em `.env.local`, validar com `npm run check:supabase` (2026-11-25: verificador criado; conexão real ainda não testada — campos vazios), aplicar migrations, criar o primeiro admin, importar e publicar 100–300 títulos.
 3. Rodar Lighthouse, ajustar o que for necessário, e então seguir `docs/DEPLOYMENT.md` (com autorização).
 
 ## Manutenção
 - Antes de cada release: `npm run verify && npm run test:e2e`.
 - Mensal: atualizar dependências, `npm audit`, revisar logs de sync e relatórios de buscas sem resultado.
 - Toda migration nova: estender `tests/integration/rls.test.ts`.
+
+## 2026-11-25 — Integração Supabase finalizada (sem chave secreta obrigatória)
+- Migration `20261125000006_admin_without_secret.sql`: admin pela sessão + RLS (histórico OMDb, cota via `staff_increment_api_usage`), `delete_own_account()`, e correção de privilégios — no Supabase `revoke ... from public` não removia EXECUTE de anon/authenticated em `increment_search`, `increment_click`, `acquire_sync_lock`, `publish_scheduled_articles`.
+- `SUPABASE_SETUP.sql` (gerado de `supabase/migrations` por `npm run db:setup-sql`, transação única) e `SUPABASE_FIRST_ADMIN.sql`.
+- Código: `getAdminSupabase()` (secreta → sessão); painel admin, ações e importação OMDb funcionam só com URL + Publishable key; catálogo público lê `omdb_titles` publicados pela chave publicável (RLS); exclusão de conta com fallback RPC; anúncios e `ads.txt` bloqueados fora do catálogo TMDB (OMDb = testes não comerciais).
+- Testes: lint ✅, typecheck ✅, vitest **143/143** ✅ (inclui 6 novos de RLS da migration 6 e 3 do SUPABASE_SETUP.sql aplicado do zero), build de produção ✅ (modo OMDb, .env.local atual), `test:secrets` ✅.
+- E2E: 15/24 no modo OMDb — os 9 que falham dependem do catálogo de demonstração (o `.env.local` tem `OMDB_API_KEY`). Reexecução em modo demo bloqueada: servidores Next que não foram iniciados pelo Claude (portas 3123, 3201, 3300) travam `.next` (EPERM). Pendente: parar esses servidores, `OMDB_API_KEY= npm run build` e `OMDB_API_KEY= npm run test:e2e`.
+- Pendente ao vivo: executar SQL no Supabase, preencher URL/Publishable no `.env.local`, `npm run check:supabase`, testar login/admin/importação reais.
+- Atenção: `OMDB_API_KEY` foi cadastrada na Netlify; o site publicado roda em modo OMDb (noindex, sem sitemap, anúncios bloqueados). Manter apenas como teste não comercial.

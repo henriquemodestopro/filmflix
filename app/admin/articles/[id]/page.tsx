@@ -3,11 +3,11 @@ import { adminReader } from '@/features/admin/data';
 import { ArticleEditor, type ArticleEditorData } from '@/components/admin/ArticleEditor';
 import { publicEnv } from '@/lib/env';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ locale?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ locale?: string; ai?: string }> };
 
 export default async function EditArticle({ params, searchParams }: Props) {
   const { id } = await params;
-  const { locale: lp } = await searchParams;
+  const { locale: lp, ai } = await searchParams;
   const locale = lp === 'en-US' ? 'en-US' : 'pt-BR';
   const { sb, readOnly } = await adminReader();
   const cats = sb ? (await sb.from('article_categories').select('id,slug,name_pt').order('id')).data ?? [] : [];
@@ -31,6 +31,12 @@ export default async function EditArticle({ params, searchParams }: Props) {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">{id === 'new' ? 'Novo artigo' : 'Editar artigo'}</h1>
+      {ai === '1' && data.status === 'draft' && (
+        <p role="status" className="rounded-lg border border-yellow-300/40 bg-yellow-300/10 p-3 text-sm">
+          Rascunho gerado por IA com dados do TMDB. Antes de publicar: leia o texto inteiro, confira os fatos e a disponibilidade,
+          ajuste o tom e marque a confirmação de revisão editorial.
+        </p>
+      )}
       <ArticleEditor data={data} categories={cats as { id: number; name_pt: string }[]} readOnly={readOnly} siteUrl={publicEnv.siteUrl} />
     </div>
   );

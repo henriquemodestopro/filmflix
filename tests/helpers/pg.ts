@@ -6,9 +6,9 @@ import path from 'node:path';
  * PostgreSQL embarcado (PGlite/WASM) com um "shim" mínimo do Supabase:
  *  - papéis anon, authenticated, service_role (este com BYPASSRLS, como no Supabase)
  *  - schema auth com auth.users e auth.uid() lendo request.jwt.claims
- * As migrations reais de supabase/migrations são aplicadas em ordem.
+ * As migrations reais de supabase/migrations são aplicadas em ordem (ou o SUPABASE_SETUP.sql).
  */
-export async function createTestDb(): Promise<PGlite> {
+export async function createTestDb(opts: { setupSql?: string } = {}): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(`
     create role anon nologin;
@@ -21,10 +21,17 @@ export async function createTestDb(): Promise<PGlite> {
     $$;
     grant usage on schema auth to anon, authenticated, service_role;
     grant execute on function auth.uid() to anon, authenticated, service_role;
+    -- Como no Supabase: funções novas em public recebem EXECUTE direto para estes papéis
+    -- (por isso "revoke ... from public" sozinho não basta).
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
   `);
-  const dir = path.resolve(__dirname, '../../supabase/migrations');
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(readFileSync(path.join(dir, file), 'utf8'));
+  if (opts.setupSql) {
+    await db.exec(opts.setupSql);
+  } else {
+    const dir = path.resolve(__dirname, '../../supabase/migrations');
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+      await db.exec(readFileSync(path.join(dir, file), 'utf8'));
+    }
   }
   await db.exec(`
     grant usage on schema public to service_role;

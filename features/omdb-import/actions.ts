@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getAdminContext } from '@/lib/auth';
 import { serverEnv } from '@/lib/env.server';
-import { getServiceSupabase } from '@/lib/supabase/server';
+import { getAdminSupabase } from '@/lib/supabase/server';
 import { getImportStore, importStorageKind } from '@/repositories/omdb-imports';
 import type { ImportStore } from '@/repositories/omdb-imports/types';
 import { OmdbImporter } from '@/services/omdb-import/importer';
@@ -26,16 +26,17 @@ async function access(): Promise<Access> {
   if (ctx.kind === 'denied') return { ok: false, message: 'Acesso negado.' };
   if (!serverEnv.omdbKey) return { ok: false, message: 'OMDB_API_KEY não configurada no servidor (.env.local).' };
   const kind = importStorageKind();
-  if (kind === 'misconfigured') return { ok: false, message: 'Supabase parcialmente configurado: defina NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY.' };
+  if (kind === 'misconfigured') return { ok: false, message: 'Supabase incompleto: SUPABASE_SECRET_KEY definida sem NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.' };
   if (ctx.kind === 'demo' && kind !== 'local') return { ok: false, message: 'Acesso negado.' };
-  const store = getImportStore();
+  const store = await getImportStore();
   if (!store) return { ok: false, message: 'Armazenamento indisponível.' };
   return { ok: true, store, actorId: ctx.kind === 'admin' ? ctx.userId : null };
 }
 
 async function audit(actorId: string | null, action: string, entityId?: string) {
   if (!actorId) return;
-  await getServiceSupabase()?.from('admin_audit_logs').insert({ actor_id: actorId, action, entity_type: 'omdb_title', entity_id: entityId ?? null });
+  const admin = await getAdminSupabase();
+  await admin?.sb.from('admin_audit_logs').insert({ actor_id: actorId, action, entity_type: 'omdb_title', entity_id: entityId ?? null });
 }
 
 function revalidateSite() {

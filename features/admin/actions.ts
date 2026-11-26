@@ -2,7 +2,8 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import { requireAdminForAction, getAdminContext } from '@/lib/auth';
-import { getServiceSupabase } from '@/lib/supabase/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getAdminSupabase } from '@/lib/supabase/server';
 import { runSync, upsertTitle, SYNC_JOBS, type SyncJob } from '@/services/sync';
 import { getCatalog } from '@/services/catalog';
 import { REGIONS } from '@/config/regions';
@@ -10,14 +11,26 @@ import { safeExternalUrl } from '@/utils/url';
 import { slugify } from '@/utils/text';
 import type { TitleSummary } from '@/types/catalog';
 import { renderMarkdown } from '@/lib/markdown';
+import { redirect } from 'next/navigation';
+import { publicEnv } from '@/lib/env';
+import { catalogSource } from '@/lib/env.server';
+import { logger } from '@/lib/logger';
+import { rateLimit } from '@/lib/rate-limit';
+import { getStreamingService } from '@/services/streaming';
+import { generateJson, isAiConfigured } from '@/services/ai/llm';
+import { ARTICLE_FORMATS, buildArticleFacts, writeArticleDraft } from '@/services/ai/article-writer';
 
 export type ActionState = { ok: boolean; message: string; data?: unknown } | null;
 
-/** Garante admin verificado no servidor, cliente com chave secreta e registra auditoria. */
-async function withAdmin<T>(action: string, entity: { type?: string; id?: string }, fn: (sb: NonNullable<ReturnType<typeof getServiceSupabase>>, userId: string) => Promise<T>): Promise<T> {
+/**
+ * Garante admin verificado no servidor e registra auditoria. Usa a chave secreta se
+ * existir; senão a sessão do administrador, autorizada pelas políticas RLS.
+ */
+async function withAdmin<T>(action: string, entity: { type?: string; id?: string }, fn: (sb: SupabaseClient, userId: string) => Promise<T>): Promise<T> {
   const { userId } = await requireAdminForAction();
-  const sb = getServiceSupabase();
-  if (!sb) throw new Error('SUPABASE_SECRET_KEY não configurada');
+  const admin = await getAdminSupabase();
+  if (!admin) throw new Error('Supabase não configurado');
+  const sb = admin.sb;
   const result = await fn(sb, userId);
   await sb.from('admin_audit_logs').insert({ actor_id: userId, action, entity_type: entity.type ?? null, entity_id: entity.id ?? null });
   return result;
@@ -317,6 +330,76 @@ export async function setRoleAction(form: FormData): Promise<void> {
     else await sb.from('user_roles').delete().eq('user_id', p.userId).eq('role', p.role);
   });
   revalidatePath('/admin/users');
+}
+
+// ---------------- Rascunhos de artigos com IA ----------------
+const aiArticleSchema = z.object({
+  type: z.enum(['movie', 'tv']),
+  tmdbId: z.coerce.number().int().positive().max(100_000_000),
+  focusKeyword: z.string().trim().min(3).max(70),
+  format: z.enum(ARTICLE_FORMATS),
+  locale: z.enum(['pt-BR', 'en-US']),
+});
+
+/**
+ * Gera um RASCUNHO com IA a partir de dados reais do TMDB e abre no editor.
+ * Nunca publica: a publicação continua exigindo a revisão editorial (banco + editor).
+ */
+export async function generateAiArticleAction(_: ActionState, form: FormData): Promise<ActionState> {
+  let articleId: string;
+  try {
+    const p = aiArticleSchema.parse({
+      type: form.get('type'), tmdbId: form.get('tmdbId'), focusKeyword: form.get('focusKeyword'), format: form.get('format'), locale: form.get('locale'),
+    });
+    const { userId } = await requireAdminForAction();
+    if (!isAiConfigured()) return { ok: false, message: 'IA não configurada: cadastre GROQ_API_KEY (ou GEMINI_API_KEY) nas variáveis de ambiente.' };
+    if (catalogSource() !== 'tmdb') return { ok: false, message: 'Requer o TMDB configurado (TMDB_API_TOKEN): artigos só usam dados reais.' };
+    if (!rateLimit(`ai-article:${userId}`, 15, 60 * 60_000).ok) return { ok: false, message: 'Limite de 15 rascunhos por hora atingido. Tente mais tarde.' };
+
+    const region = p.locale === 'pt-BR' ? REGIONS.br : REGIONS.us;
+    const ctx = { region, language: region.contentLanguage };
+    const details = await getCatalog().details(p.type, p.tmdbId, ctx);
+    if (!details.ok) return { ok: false, message: 'Título não encontrado na TMDB (confira o tipo e o ID).' };
+    const offers = await getStreamingService()
+      .getOffers({ mediaType: p.type, tmdbId: p.tmdbId, apiRegion: region.apiRegion, currency: region.currency })
+      .catch(() => null);
+    const facts = buildArticleFacts({ details: details.data, offers, region: region.key, regionName: region.name[p.locale], locale: p.locale });
+    const { draft, score, failed, model } = await writeArticleDraft(
+      facts,
+      { focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host },
+      generateJson,
+    );
+
+    articleId = await withAdmin('article.ai_draft', { type: 'article' }, async (sb) => {
+      const { data, error } = await sb.from('articles').insert({
+        author_id: userId, status: 'draft', cover_url: draft.coverUrl, tags: draft.tags,
+      }).select('id').single();
+      if (error || !data) throw new Error(error?.message ?? 'insert failed');
+      // Slug único: se a palavra-chave já foi usada, acrescenta um sufixo curto.
+      let slug = draft.slug;
+      for (let i = 0; i < 3; i++) {
+        const { error: trErr } = await sb.from('article_translations').insert({
+          article_id: data.id, locale: p.locale, slug, title: draft.title, excerpt: draft.excerpt || null, body_markdown: draft.body,
+          cover_alt: draft.coverAlt || null, meta_title: draft.metaTitle || null, meta_description: draft.metaDescription || null,
+          focus_keyword: draft.focusKeyword, noindex: false,
+        });
+        if (!trErr) return data.id as string;
+        if (trErr.code !== '23505') {
+          await sb.from('articles').delete().eq('id', data.id);
+          throw new Error(trErr.message);
+        }
+        slug = `${draft.slug.slice(0, 68)}-${Math.random().toString(36).slice(2, 6)}`;
+      }
+      await sb.from('articles').delete().eq('id', data.id);
+      throw new Error('Não foi possível gerar um slug único.');
+    });
+    logger.info('ai.article_draft', { model, score, failed: failed.map((c) => c.id) });
+    updateTag('articles');
+    revalidatePath('/admin/articles');
+  } catch (e) {
+    return fail(e);
+  }
+  redirect(`/admin/articles/${articleId}?locale=${form.get('locale') === 'en-US' ? 'en-US' : 'pt-BR'}&ai=1`);
 }
 
 /** Pré-visualização sanitizada no servidor (evita levar o sanitizador ao bundle do cliente). */

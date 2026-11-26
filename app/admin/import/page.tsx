@@ -24,7 +24,7 @@ export default async function ImportAdminPage() {
   const { ctx } = await adminReader();
   if (ctx.kind === 'denied') return null;
   const kind = importStorageKind();
-  const store = getImportStore();
+  const store = await getImportStore();
   const [quota, history, titles] = store
     ? await Promise.all([getQuota(store), store.listHistory(60), store.listTitles({ includeUnpublished: true })])
     : [null, [], []];
@@ -32,7 +32,7 @@ export default async function ImportAdminPage() {
   const disabledReason = !serverEnv.omdbKey
     ? 'OMDB_API_KEY não configurada no servidor. Veja docs/OMDB_SETUP.md.'
     : kind === 'misconfigured'
-      ? 'Supabase parcialmente configurado: defina URL, chave publicável e SUPABASE_SECRET_KEY (ou nenhuma delas para usar o armazenamento local).'
+      ? 'Supabase incompleto: SUPABASE_SECRET_KEY definida sem a URL e a chave publicável (defina as duas, ou remova a secreta para usar o armazenamento local).'
       : null;
   const movies = titles.filter((t) => t.mediaType === 'movie').length;
 
@@ -52,10 +52,10 @@ export default async function ImportAdminPage() {
         ) : kind === 'local' ? (
           <p>
             <strong>Pendência: Supabase não conectado.</strong> As importações estão sendo gravadas no arquivo local <code>.data/omdb-imports.json</code> (fora do Git), somente nesta máquina.
-            Para usar o banco, aplique a migration <code>supabase/migrations/20261125000005_omdb_imports.sql</code> e configure as variáveis do Supabase — veja <code>docs/OMDB_IMPORT.md</code>.
+            Para usar o banco, execute <code>SUPABASE_SETUP.sql</code> no Supabase e configure <code>NEXT_PUBLIC_SUPABASE_URL</code> e <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> — veja <code>docs/OMDB_IMPORT.md</code>.
           </p>
         ) : (
-          <p><strong>Supabase parcialmente configurado</strong> — importação bloqueada até completar as variáveis.</p>
+          <p><strong>Supabase incompleto</strong> — importação bloqueada até definir a URL e a chave publicável.</p>
         )}
       </section>
 
