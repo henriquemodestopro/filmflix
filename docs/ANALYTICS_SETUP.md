@@ -25,3 +25,10 @@ Status: ⏳ não configurado (sem Measurement ID). Integração desativada por p
 
 ## Validação (pendente ao vivo)
 GA4 → Admin → DebugView com a extensão Google Analytics Debugger, ou Realtime. Aceite o consentimento e execute cada ação acima. Registre os eventos como conversões conforme o plano de negócios.
+
+## Google Tag Manager (GTM)
+- Variável pública `NEXT_PUBLIC_GTM_ID` (ex.: `GTM-XXXXXXX`). Na Netlify, cadastre **sem** marcar "Secret" e faça um novo deploy.
+- O GTM carrega **somente após** o visitante aceitar "análise" no banner de cookies (LGPD/GDPR), com o Consent Mode definido antes.
+- Os eventos do site (search, view_item, outbound_streaming_click…) também chegam ao dataLayer como `ff_<evento>`, para gatilhos de "Evento personalizado".
+- Se o GA4 for configurado dentro do GTM, deixe `NEXT_PUBLIC_GA_MEASUREMENT_ID` vazio para não contar visitas em dobro.
+- A CSP (`next.config.ts`) libera o Google Tag Manager, o GA4 e o Tag Assistant. Tags de terceiros (ex.: Meta Pixel, Hotjar) exigem acrescentar o domínio delas à CSP.

@@ -19,6 +19,8 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    /** true quando o Google Tag Manager foi carregado (após consentimento). */
+    __ffGtm?: boolean;
   }
 }
 
@@ -38,7 +40,10 @@ export function sanitizeParams(params: Params): Params {
 
 export function track(event: AnalyticsEvent, params: Params = {}): void {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
-  window.gtag('event', event, sanitizeParams(params));
+  const clean = sanitizeParams(params);
+  window.gtag('event', event, clean);
+  // Para gatilhos "Evento personalizado" no GTM (nomes com prefixo ff_ para não duplicar o evento GA4).
+  if (window.__ffGtm) window.dataLayer?.push({ event: `ff_${event}`, ...clean });
 }
 
 /** Registro agregado de clique externo no servidor (sem PII), além do GA. */

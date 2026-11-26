@@ -2,7 +2,7 @@ import 'server-only';
 import { getAdminContext } from '@/lib/auth';
 import { getAdminSupabase } from '@/lib/supabase/server';
 import { catalogSource, isDemoMode, serverEnv } from '@/lib/env.server';
-import { isAdsConfigured, isAnalyticsConfigured, isSupabaseConfigured } from '@/lib/env';
+import { isAdsConfigured, isAnalyticsConfigured, isGtmConfigured, isSupabaseConfigured, publicEnv } from '@/lib/env';
 
 /** Cliente de leitura para telas do admin — só após verificação de papel no servidor. */
 export async function adminReader() {
@@ -37,6 +37,7 @@ export function integrationStatus() {
     { name: 'Watchmode', ok: Boolean(serverEnv.watchmodeKey), note: serverEnv.watchmodeKey ? 'Configurada — validar contrato' : 'Opcional — não configurado' },
     { name: 'JustWatch Partner', ok: false, note: serverEnv.justwatchToken ? 'Token presente; adaptador aguarda contrato' : 'Opcional — não configurado' },
     { name: 'GA4', ok: isAnalyticsConfigured(), note: isAnalyticsConfigured() ? 'Measurement ID válido' : 'Desativado' },
+    { name: 'Google Tag Manager', ok: isGtmConfigured(), note: isGtmConfigured() ? `${publicEnv.gtmId} (carrega após consentimento)` : 'Desativado — defina NEXT_PUBLIC_GTM_ID' },
     { name: 'AdSense', ok: isAdsConfigured(), note: isAdsConfigured() ? 'Ativo (requer consentimento)' : 'Desligado (padrão)' },
     { name: 'Cron', ok: Boolean(serverEnv.cronSecret && serverEnv.cronSecret.length >= 16), note: serverEnv.cronSecret ? 'Segredo configurado' : 'CRON_SECRET ausente' },
   ];

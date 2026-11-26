@@ -31,6 +31,7 @@ export const publicEnv = {
   supabaseUrl: clean(process.env.NEXT_PUBLIC_SUPABASE_URL),
   supabasePublishableKey: clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   gaMeasurementId: clean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID),
+  gtmId: clean(process.env.NEXT_PUBLIC_GTM_ID),
   adsenseClientId: clean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID),
   adsEnabled: process.env.NEXT_PUBLIC_ADS_ENABLED === 'true',
 };
@@ -42,6 +43,11 @@ export function isSupabaseConfigured(): boolean {
 /** GA só é válido com ID no formato G-XXXX. */
 export function isAnalyticsConfigured(): boolean {
   return Boolean(publicEnv.gaMeasurementId && /^G-[A-Z0-9]+$/.test(publicEnv.gaMeasurementId));
+}
+
+/** Google Tag Manager só é válido com ID no formato GTM-XXXX. */
+export function isGtmConfigured(): boolean {
+  return Boolean(publicEnv.gtmId && /^GTM-[A-Z0-9]{4,12}$/.test(publicEnv.gtmId));
 }
 
 /** Anúncios exigem ID ca-pub válido E flag explícita (desligado por padrão). */

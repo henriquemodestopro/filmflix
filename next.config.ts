@@ -16,12 +16,14 @@ const supabaseOrigin = (() => {
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://image.tmdb.org https://m.media-amazon.com https://i.ytimg.com https://www.google-analytics.com https://*.googlesyndication.com https://*.supabase.co",
-  "font-src 'self'",
-  `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.analytics.google.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`.replace(/\s+/g, ' '),
-  'frame-src https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google',
+  // Google Tag Manager: tags do Google (GA4) e o modo de pré-visualização (Tag Assistant).
+  // Tags de terceiros adicionadas no GTM (Meta Pixel, Hotjar…) precisam ter o domínio incluído aqui.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://tagassistant.google.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`,
+  "style-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tagassistant.google.com",
+  "img-src 'self' data: blob: https://image.tmdb.org https://m.media-amazon.com https://i.ytimg.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://ssl.gstatic.com https://www.gstatic.com https://*.googlesyndication.com https://*.supabase.co",
+  "font-src 'self' https://fonts.gstatic.com",
+  `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`.replace(/\s+/g, ' '),
+  'frame-src https://www.youtube-nocookie.com https://www.googletagmanager.com https://tagassistant.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
