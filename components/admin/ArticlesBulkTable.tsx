@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { bulkPublishArticlesAction, publishDueScheduledArticles, repairAiArticleAction } from '@/features/admin/actions';
+import { bulkPublishArticlesAction, bulkSetAuthorAction, publishDueScheduledArticles, repairAiArticleAction } from '@/features/admin/actions';
 
 export interface ArticleRow {
   id: string;
@@ -11,6 +11,7 @@ export interface ArticleRow {
   locale: 'pt-BR' | 'en-US';
   status: string;
   category: string | null;
+  author: string;
   score: number | null;
   densityPct: number | null;
   densityOk: boolean;
@@ -22,10 +23,10 @@ export interface ArticleRow {
 const STATUS: Record<string, string> = { draft: 'rascunho', scheduled: 'agendado', published: 'publicado', archived: 'arquivado' };
 
 /**
- * Lista de artigos com seleção em massa: publicar agora ou agendar N por dia.
- * Só rascunhos podem ser selecionados; o servidor recusa os que estão fora do padrão (densidade 0,3%–3%).
+ * Lista de artigos com ações em massa: definir o autor (qualquer artigo) e publicar/agendar N por dia.
+ * Publicação vale só para rascunhos aptos; o servidor recusa os que estão fora do padrão (densidade 0,3%–3%).
  */
-export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: ArticleRow[]; readOnly: boolean; cronReady: boolean }) {
+export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultAuthor }: { rows: ArticleRow[]; readOnly: boolean; cronReady: boolean; authors: string[]; defaultAuthor: string }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [mode, setMode] = useState<'schedule' | 'now'>('schedule');
@@ -35,6 +36,7 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
   const [reviewed, setReviewed] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
+  const [author, setAuthor] = useState(defaultAuthor);
   const [pending, start] = useTransition();
 
   // Sem cron configurado, os agendados vencidos são publicados quando o admin abre esta tela.
@@ -43,17 +45,26 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
     void publishDueScheduledArticles().then((n) => { if (n) router.refresh(); }).catch(() => undefined);
   }, [readOnly, router]);
 
-  const drafts = useMemo(() => rows.filter((r) => r.status === 'draft'), [rows]);
-  const eligible = drafts.filter((r) => r.densityOk);
-  const allSelected = eligible.length > 0 && eligible.every((r) => selected.includes(r.id));
+  const eligibleIds = useMemo(() => new Set(rows.filter((r) => r.status === 'draft' && r.densityOk).map((r) => r.id)), [rows]);
+  const toPublish = selected.filter((id) => eligibleIds.has(id));
+  const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   function submit() {
     setMsg(null);
     start(async () => {
-      const r = await bulkPublishArticlesAction({ ids: selected, mode, perDay, startDate, hour, reviewed });
+      const r = await bulkPublishArticlesAction({ ids: toPublish, mode, perDay, startDate, hour, reviewed });
       setMsg(r ? { ok: r.ok, text: r.message } : null);
       if (r?.ok) { setSelected([]); setReviewed(false); router.refresh(); }
+    });
+  }
+
+  function applyAuthor() {
+    setMsg(null);
+    start(async () => {
+      const r = await bulkSetAuthorAction({ ids: selected, authorName: author });
+      setMsg(r ? { ok: r.ok, text: r.message } : null);
+      if (r?.ok) router.refresh();
     });
   }
 
@@ -69,7 +80,17 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
     <div className="space-y-3">
       {!readOnly && selected.length > 0 && (
         <div className="sticky top-2 z-10 space-y-3 rounded-xl border border-accent/60 bg-bg-2 p-4 shadow-lg">
-          <p className="font-semibold">{selected.length} rascunho(s) selecionado(s)</p>
+          <p className="font-semibold">{selected.length} artigo(s) selecionado(s)</p>
+          <div className="flex flex-wrap items-end gap-3 border-b border-line pb-3 text-sm">
+            <label className="block"><span className="mb-1 block font-semibold">Autor</span>
+              <input className="input w-64" list="ff-authors" value={author} maxLength={120} onChange={(e) => setAuthor(e.target.value)} />
+              <datalist id="ff-authors">{authors.map((a) => <option key={a} value={a} />)}</datalist>
+            </label>
+            <button type="button" className="btn btn-ghost" disabled={pending || author.trim().length < 2} onClick={applyAuthor}>
+              Definir autor em {selected.length}
+            </button>
+          </div>
+          <p className="text-sm font-semibold">Publicação: {toPublish.length} rascunho(s) apto(s){selected.length > toPublish.length ? ` (os outros ${selected.length - toPublish.length} já foram publicados ou têm a densidade fora de 0,3%–3%)` : ''}</p>
           <div className="flex flex-wrap items-end gap-3 text-sm">
             <label className="block"><span className="mb-1 block font-semibold">Como publicar</span>
               <select className="input" value={mode} onChange={(e) => setMode(e.target.value as 'schedule' | 'now')}>
@@ -90,14 +111,14 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
                     {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
                   </select>
                 </label>
-                <span className="pb-2 text-muted">≈ {Math.ceil(selected.length / perDay)} dia(s)</span>
+                <span className="pb-2 text-muted">≈ {Math.ceil(toPublish.length / perDay)} dia(s)</span>
               </>
             )}
           </div>
           {mode === 'schedule' && !cronReady && (
             <p className="text-xs text-yellow-300">Cron não configurado (CRON_SECRET + SUPABASE_SECRET_KEY): os agendados vencidos serão publicados quando você abrir esta tela.</p>
           )}
-          {mode === 'now' && selected.length > 5 && (
+          {mode === 'now' && toPublish.length > 5 && (
             <p className="text-xs text-yellow-300">Publicar muitos artigos de IA de uma vez pode ser visto pelo Google como conteúdo em massa. Prefira “Aos poucos”.</p>
           )}
           <label className="flex items-start gap-2 text-sm">
@@ -105,8 +126,8 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
             <span>Confirmo que <strong>li e revisei</strong> cada artigo selecionado (fatos, disponibilidade, originalidade e direitos da imagem).</span>
           </label>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-primary" disabled={!reviewed || pending} onClick={submit}>
-              {pending ? '…' : mode === 'now' ? `Publicar ${selected.length}` : `Agendar ${selected.length}`}
+            <button type="button" className="btn btn-primary" disabled={!reviewed || pending || toPublish.length === 0} onClick={submit}>
+              {pending ? '…' : mode === 'now' ? `Publicar ${toPublish.length}` : `Agendar ${toPublish.length}`}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setSelected([])}>Limpar seleção</button>
           </div>
@@ -119,12 +140,12 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
           <thead className="bg-bg-2 text-muted">
             <tr>
               <th className="p-3">
-                {!readOnly && eligible.length > 0 && (
-                  <input type="checkbox" aria-label="Selecionar todos os rascunhos aptos" className="size-4" checked={allSelected}
-                    onChange={() => setSelected(allSelected ? [] : eligible.map((r) => r.id))} />
+                {!readOnly && rows.length > 0 && (
+                  <input type="checkbox" aria-label="Selecionar todos os artigos" className="size-4" checked={allSelected}
+                    onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} />
                 )}
               </th>
-              <th className="p-3">Título</th><th className="p-3">Categoria</th><th className="p-3">SEO</th><th className="p-3">Densidade</th>
+              <th className="p-3">Título</th><th className="p-3">Autor</th><th className="p-3">Categoria</th><th className="p-3">SEO</th><th className="p-3">Densidade</th>
               <th className="p-3">Status</th><th className="p-3">Publicado/Agendado</th><th className="p-3" />
             </tr>
           </thead>
@@ -132,12 +153,12 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="p-3">
-                  {!readOnly && r.status === 'draft' && (
-                    <input type="checkbox" className="size-4" aria-label={`Selecionar ${r.title}`} checked={selected.includes(r.id)} disabled={!r.densityOk}
-                      title={r.densityOk ? '' : 'Densidade da palavra-chave fora de 0,3%–3%'} onChange={() => toggle(r.id)} />
+                  {!readOnly && (
+                    <input type="checkbox" className="size-4" aria-label={`Selecionar ${r.title}`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} />
                   )}
                 </td>
                 <td className="p-3">{r.title} <span className="text-muted">{r.locales.join(', ')}{r.ai ? ' · IA' : ''}</span></td>
+                <td className="p-3">{r.author}</td>
                 <td className="p-3">{r.category ?? <span className="text-muted">—</span>}</td>
                 <td className={`p-3 font-semibold ${r.score == null ? '' : r.score >= 80 ? 'text-green-400' : r.score >= 50 ? 'text-yellow-300' : 'text-red-400'}`}>{r.score ?? '—'}</td>
                 <td className={`p-3 ${r.densityOk ? 'text-green-400' : 'text-red-400'}`}>{r.densityPct == null ? '—' : `${r.densityPct.toFixed(2)}%`}</td>
@@ -151,7 +172,7 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady }: { rows: Article
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={8} className="p-6 text-center text-muted">Nenhum artigo ainda.</td></tr>}
+            {!rows.length && <tr><td colSpan={9} className="p-6 text-center text-muted">Nenhum artigo ainda.</td></tr>}
           </tbody>
         </table>
       </div>

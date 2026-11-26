@@ -10,13 +10,14 @@ import { publicEnv } from '@/lib/env';
 import { countLinks, seoScore } from '@/lib/seo/score';
 import { getCatalog } from '@/services/catalog';
 import { REGIONS } from '@/config/regions';
+import { DEFAULT_AUTHOR_NAME } from '@/config/authors';
 
 type Tr = {
   locale: 'pt-BR' | 'en-US'; title: string; slug: string; body_markdown: string | null; focus_keyword: string | null;
   meta_title: string | null; meta_description: string | null; cover_alt: string | null; noindex: boolean;
 };
 type Row = {
-  id: string; status: string; published_at: string | null; scheduled_at: string | null; updated_at: string; cover_url: string | null;
+  id: string; status: string; author_name: string | null; published_at: string | null; scheduled_at: string | null; updated_at: string; cover_url: string | null;
   related_titles: { ai?: boolean }[] | null; article_categories: { name_pt: string } | null; article_translations: Tr[];
 };
 
@@ -25,7 +26,7 @@ export default async function ArticlesAdmin() {
   const { data } = sb
     ? await sb
         .from('articles')
-        .select('id,status,published_at,scheduled_at,updated_at,cover_url,related_titles,article_categories(name_pt),article_translations(locale,title,slug,body_markdown,focus_keyword,meta_title,meta_description,cover_alt,noindex)')
+        .select('id,status,author_name,published_at,scheduled_at,updated_at,cover_url,related_titles,article_categories(name_pt),article_translations(locale,title,slug,body_markdown,focus_keyword,meta_title,meta_description,cover_alt,noindex)')
         .order('updated_at', { ascending: false })
         .limit(200)
     : { data: [] };
@@ -54,6 +55,7 @@ export default async function ArticlesAdmin() {
       locale: tr?.locale ?? 'pt-BR',
       status: a.status,
       category: a.article_categories?.name_pt ?? null,
+      author: a.author_name ?? 'FilmFlix',
       score,
       densityPct: kw ? keywordStats(body, kw).density * 100 : null,
       densityOk: Boolean(kw) && a.article_translations.every((t) => t.focus_keyword && isDensityOk(t.body_markdown ?? '', t.focus_keyword)),
@@ -72,6 +74,8 @@ export default async function ArticlesAdmin() {
     if (t.ok) genres.tv = t.data;
   }
   const cronReady = Boolean(serverEnv.cronSecret && serverEnv.supabaseSecretKey);
+  // Sugestões de autor: perfis configurados + nomes já usados nos artigos.
+  const authors = [...new Set([DEFAULT_AUTHOR_NAME, ...rows.map((r) => r.author).filter((n) => n !== 'FilmFlix'), 'FilmFlix'])];
 
   return (
     <div className="space-y-6">
@@ -84,7 +88,7 @@ export default async function ArticlesAdmin() {
       </p>
       {!readOnly && <AiArticleGenerator configured={aiReady} />}
       {!readOnly && <AiBatchGenerator configured={aiReady} genres={genres} />}
-      {sb ? <ArticlesBulkTable rows={rows} readOnly={readOnly} cronReady={cronReady} /> : <p className="text-muted">Supabase não configurado.</p>}
+      {sb ? <ArticlesBulkTable rows={rows} readOnly={readOnly} cronReady={cronReady} authors={authors} defaultAuthor={DEFAULT_AUTHOR_NAME} /> : <p className="text-muted">Supabase não configurado.</p>}
     </div>
   );
 }

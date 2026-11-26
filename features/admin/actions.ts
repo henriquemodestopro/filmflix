@@ -555,6 +555,31 @@ export async function planAiBatchAction(input: unknown): Promise<ActionState> {
   }
 }
 
+// ---------------- Autor em massa ----------------
+const bulkAuthorSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(200),
+  authorName: z.string().trim().min(2).max(120),
+});
+
+/** Define o autor (assinatura) de vários artigos de uma vez, em qualquer status. */
+export async function bulkSetAuthorAction(input: unknown): Promise<ActionState> {
+  try {
+    const parsed = bulkAuthorSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, message: 'Selecione artigos e informe um nome de autor (2 a 120 caracteres).' };
+    const p = parsed.data;
+    const n = await withAdmin('article.bulk_author', { type: 'article', id: `${p.ids.length} artigos` }, async (sb) => {
+      const { data, error } = await sb.from('articles').update({ author_name: p.authorName }).in('id', p.ids).select('id');
+      if (error) throw new Error(error.message);
+      return data?.length ?? 0;
+    });
+    updateTag('articles');
+    revalidatePath('/admin/articles');
+    return { ok: true, message: `Autor "${p.authorName}" definido em ${n} artigo(s).` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 // ---------------- Publicação em massa ----------------
 const bulkPublishSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(100),
