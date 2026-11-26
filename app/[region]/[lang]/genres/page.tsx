@@ -4,7 +4,7 @@ import { getCatalog } from '@/services/catalog';
 import { resolvePageContext } from '@/lib/request-context';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { genrePath, homePath, sectionPath } from '@/lib/paths';
-import { ErrorState } from '@/components/states';
+import { SourceErrorState } from '@/components/states';
 import { PageHeader } from '@/features/catalog/SimplePage';
 
 export const revalidate = 86400;
@@ -23,7 +23,7 @@ export default async function GenresPage({ params }: Props) {
     <section className="container-ff py-6" aria-label={title}>
       <h2 className="section-title mb-4">{title}</h2>
       {!res.ok ? (
-        <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />
+        <SourceErrorState error={res.error} t={t} />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {res.data.map((g) => (

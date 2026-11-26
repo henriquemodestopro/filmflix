@@ -4,7 +4,7 @@ import { resolvePageContext } from '@/lib/request-context';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { homePath, sectionPath } from '@/lib/paths';
 import { MovieCard } from '@/components/MovieCard';
-import { ErrorState } from '@/components/states';
+import { SourceErrorState } from '@/components/states';
 import { PageHeader } from '@/features/catalog/SimplePage';
 import { formatDate } from '@/utils/format';
 
@@ -40,7 +40,7 @@ export default async function Top10Page({ params }: Props) {
       </PageHeader>
       <div className="container-ff py-6">
         {!result.ok ? (
-          <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />
+          <SourceErrorState error={result.error} t={t} />
         ) : (
           <ol className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-5">
             {result.data.results.slice(0, 10).map((item, i) => (

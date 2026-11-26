@@ -6,7 +6,7 @@ import type { TranslateFn } from '@/lib/i18n';
 import type { SourceResult, Paged, TitleSummary } from '@/types/catalog';
 import { MovieCard } from './MovieCard';
 import { ScrollRow } from './ScrollRow';
-import { EmptyState, ErrorState } from './states';
+import { EmptyState, SourceErrorState } from './states';
 
 export function SectionHeader({ title, href, seeAll, note, id }: { title: string; href?: string; seeAll?: string; note?: string; id?: string }) {
   return (
@@ -52,7 +52,7 @@ export function MovieCarousel({
       <SectionHeader id={id} title={title} href={href} seeAll={t('common.seeAll')} note={note} />
       {extra}
       {!result.ok ? (
-        <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />
+        <SourceErrorState error={result.error} t={t} />
       ) : result.data.results.length === 0 ? (
         <EmptyState title={t('states.emptyTitle')} />
       ) : (

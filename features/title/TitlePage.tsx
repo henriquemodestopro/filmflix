@@ -114,6 +114,11 @@ export async function TitlePage({ type, params }: { type: MediaType } & TitleRou
               {d.tagline && <p className="mt-3 italic text-zinc-300">{d.tagline}</p>}
               <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
                 <li><RatingBadge value={d.rating} source={d.ratingSource} size="md" /></li>
+                {d.externalRatings?.map((x) => (
+                  <li key={x.source} className="text-sm" title={t('title.otherRatings')}>
+                    <span className="font-semibold">{x.value}</span> <span className="text-muted">{x.source}</span>
+                  </li>
+                ))}
                 {runtime && <li className="inline-flex items-center gap-1"><Clock className="size-4" aria-hidden /> {runtime}</li>}
                 {d.certification && <li><span className="rounded border border-zinc-500 px-1.5 py-0.5 text-xs" title={t('title.certification')}>{d.certification}</span></li>}
                 {type === 'tv' && d.firstAirDate && <li className="inline-flex items-center gap-1"><Calendar className="size-4" aria-hidden /> {formatDate(d.firstAirDate, locale)}</li>}

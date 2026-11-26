@@ -22,3 +22,12 @@ export function ErrorState({ title, body, action }: { title: string; body?: stri
     </div>
   );
 }
+
+/**
+ * Falha da fonte vs. recurso não oferecido pela fonte atual (ex.: listas no modo OMDb).
+ * "not_configured" não é erro: exibe aviso neutro em vez do alerta vermelho.
+ */
+export function SourceErrorState({ error, t }: { error: string; t: (key: string) => string }) {
+  if (error === 'not_configured') return <EmptyState title={t('states.emptyTitle')} body={t('states.needsTmdb')} />;
+  return <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />;
+}

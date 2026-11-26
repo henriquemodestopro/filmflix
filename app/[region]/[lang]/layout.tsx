@@ -5,7 +5,7 @@ import { enabledRegions } from '@/config/regions';
 import { bebas, jakarta } from '@/lib/fonts';
 import { getMessages, UI_LOCALES } from '@/lib/i18n';
 import { publicEnv } from '@/lib/env';
-import { isDemoMode } from '@/lib/env.server';
+import { catalogSource } from '@/lib/env.server';
 import { resolvePageContext } from '@/lib/request-context';
 import { I18nProvider } from '@/components/providers/I18nProvider';
 import { UserListsProvider } from '@/components/providers/UserListsProvider';
@@ -55,14 +55,14 @@ export const viewport: Viewport = {
 
 export default async function RegionLayout({ children, params }: { children: ReactNode; params: Promise<{ region: string; lang: string }> }) {
   const { region, locale, t } = await resolvePageContext(params);
-  const demo = isDemoMode();
+  const source = catalogSource();
   return (
     <html lang={locale} data-region={region.key} className={`${jakarta.variable} ${bebas.variable}`}>
       <body className="min-h-dvh">
         <I18nProvider locale={locale} region={region.key} messages={getMessages(locale)}>
           <ConsentProvider>
             <UserListsProvider>
-              {demo && <DemoBanner text={t('demo.banner')} />}
+              {source !== 'tmdb' && <DemoBanner text={t(source === 'omdb' ? 'demo.omdbBanner' : 'demo.banner')} />}
               <Header />
               <main id="main" tabIndex={-1} className="outline-none">
                 {children}

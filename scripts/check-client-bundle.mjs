@@ -9,12 +9,20 @@ if (!existsSync(dir)) {
   console.error('Execute "npm run build" antes.');
   process.exit(2);
 }
-const NAMES = ['TMDB_API_TOKEN', 'SUPABASE_SECRET_KEY', 'WATCHMODE_API_KEY', 'JUSTWATCH_PARTNER_TOKEN', 'CRON_SECRET'];
-const values = NAMES.map((n) => process.env[n]).filter((v) => v && v.length >= 8);
+const NAMES = ['TMDB_API_TOKEN', 'SUPABASE_SECRET_KEY', 'WATCHMODE_API_KEY', 'JUSTWATCH_PARTNER_TOKEN', 'CRON_SECRET', 'OMDB_API_KEY'];
+// Valores do ambiente e também do .env.local (o Next carrega esse arquivo no build; o Node não).
+const local = {};
+if (existsSync('.env.local')) {
+  for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m) local[m[1]] = m[2].trim();
+  }
+}
+const values = NAMES.map((n) => process.env[n] || local[n]).filter((v) => v && v.length >= 8);
 values.push('SENTINEL_SECRET_d41d8cd98f00b204', 'SENTINEL_CRON_e3b0c44298fc1c14', 'SENTINEL_JW_9a0364b9e99bb480');
 // Falha: valores secretos ou chamada direta à API TMDB (token só no servidor).
 // Aviso: nomes de variáveis (podem aparecer em textos de ajuda, ex. banner do modo demo).
-const fatal = [...values, 'api.themoviedb.org/3'];
+const fatal = [...values, 'api.themoviedb.org/3', 'omdbapi.com/?apikey'];
 
 const files = [];
 const walk = (d) => readdirSync(d).forEach((f) => { const p = path.join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(p); });
@@ -35,4 +43,4 @@ if (hits.length) {
   console.error('FALHA — possíveis segredos no bundle do cliente:\n' + hits.join('\n'));
   process.exit(1);
 }
-console.log('OK — nenhum valor secreto nem chamada direta à TMDB no bundle do cliente.');
+console.log(`OK — nenhum valor secreto (${values.length} valores verificados, incluindo sentinelas) nem chamada direta à TMDB/OMDb no bundle do cliente.`);

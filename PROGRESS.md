@@ -142,6 +142,16 @@ Este arquivo é atualizado ao final de cada fase. Resultados de testes abaixo s�
 - ⚠️ `netlify build --offline` no Windows: o build do Next concluiu, mas o adaptador falhou ao criar symlinks (`EPERM`, restrição do Windows sem modo desenvolvedor/admin). Não se aplica ao build da Netlify (Linux), mas o empacotamento completo só será confirmado no primeiro deploy.
 - Docs: `docs/NETLIFY_DEPLOYMENT.md`, `docs/GITHUB_SETUP.md`; `CREDENTIALS_REPORT.md` e `.env.example` atualizados (`SYNC_REGIONS`).
 
+## Integração OMDb para testes locais (25/11/2026) ✅
+Objetivo: testar o site localmente com dados reais sem token TMDB. **Não comercial; não publicar.**
+- [x] `OMDB_API_KEY` (servidor) em `.env.local`/`.env.example`; prioridade de fonte: TMDB → OMDb → demonstração (`catalogSource()`).
+- [x] Cliente `services/omdb/client.ts` (timeout, retry em 5xx/rede, Zod, erros mapeados, logs sem a chave, cache de 24h/6h para poupar a cota).
+- [x] `OmdbCatalogService`: busca (filmes/séries, acentos normalizados, paginação de 10), detalhes, pôster, sinopse, nota IMDb, Rotten Tomatoes/Metacritic, elenco principal, direção, gêneros traduzidos, temporadas e episódios.
+- [x] Recursos que a OMDb não tem retornam `not_configured` (nada inventado): listas/rankings, descoberta/filtros, gêneros e plataformas, trailers, fundos, disponibilidade em streaming.
+- [x] UI: aviso neutro "depende do TMDB" em vez de erro; homepage oculta seções sem fonte e mostra uma seleção fixa identificada (`config/omdb-showcase.ts`), que não é ranking; banner de modo de teste; noindex mantido.
+- [x] Testes: `tests/unit/omdb.test.ts` (15 casos, mock). Ao vivo: busca, autocomplete, filme, série, temporada, redirecionamento 301 de slug, 404 de tipo errado, pôsteres no navegador (CSP), console sem erros. Build de produção e `test:secrets` (agora inclui `OMDB_API_KEY`) OK.
+- Limitações: OMDb busca pelo título em inglês/original (ex.: "interestelar" não encontra *Interstellar*); sinopses só em inglês; elenco sem fotos/personagens; IDs são do IMDb, então itens de "Minha lista" salvos neste modo não correspondem aos IDs TMDB depois.
+
 ## Pendências e decisões externas (⛔/⏳)
 1. **Marca e domínio** FilmFlix/filmflix.com: confirmar titularidade/registro antes de publicar.
 2. **Licenças comerciais**: TMDB (obrigatória para monetizar), JustWatch Partner ou Watchmode (opcional), aprovação AdSense, CMP TCF para Europa.

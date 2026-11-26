@@ -5,7 +5,7 @@ import type { DiscoverFilters, MediaType } from '@/types/catalog';
 import { FilterSidebar } from '@/components/FilterSidebar';
 import { MovieGrid } from '@/components/MovieCarousel';
 import { Pagination } from '@/components/Pagination';
-import { EmptyState, ErrorState } from '@/components/states';
+import { EmptyState, SourceErrorState } from '@/components/states';
 import { Breadcrumbs, type Crumb } from '@/components/Breadcrumbs';
 import { serializeFilters } from './filters';
 
@@ -53,7 +53,7 @@ export async function CatalogListing({
   };
 
   let content: ReactNode;
-  if (!result.ok) content = <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />;
+  if (!result.ok) content = <SourceErrorState error={result.error} t={t} />;
   else if (result.data.results.length === 0) content = <EmptyState title={t('states.emptyTitle')} body={t('search.noResultsHint')} />;
   else
     content = (

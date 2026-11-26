@@ -6,7 +6,7 @@ import { resolvePageContext } from '@/lib/request-context';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { homePath, providerPath, sectionPath } from '@/lib/paths';
 import { skipOptimization, tmdbImage } from '@/lib/images';
-import { ErrorState, EmptyState } from '@/components/states';
+import { SourceErrorState, EmptyState } from '@/components/states';
 import { PageHeader } from '@/features/catalog/SimplePage';
 
 export const revalidate = 86400;
@@ -36,7 +36,7 @@ export default async function ProvidersPage({ params }: Props) {
       />
       <div className="container-ff py-6">
         {!res.ok ? (
-          <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />
+          <SourceErrorState error={res.error} t={t} />
         ) : res.data.length === 0 ? (
           <EmptyState title={t('states.emptyTitle')} />
         ) : (

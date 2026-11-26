@@ -18,7 +18,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://image.tmdb.org https://i.ytimg.com https://www.google-analytics.com https://*.googlesyndication.com https://*.supabase.co",
+  "img-src 'self' data: blob: https://image.tmdb.org https://m.media-amazon.com https://i.ytimg.com https://www.google-analytics.com https://*.googlesyndication.com https://*.supabase.co",
   "font-src 'self'",
   `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.analytics.google.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google`.replace(/\s+/g, ' '),
   'frame-src https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google',
@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'image.tmdb.org', pathname: '/t/p/**' },
+      // Pôsteres da OMDb (modo de testes locais)
+      { protocol: 'https', hostname: 'm.media-amazon.com', pathname: '/images/**' },
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
     ],
     minimumCacheTTL: 60 * 60 * 24 * 7,

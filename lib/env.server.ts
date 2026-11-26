@@ -22,9 +22,23 @@ export const serverEnv = {
   get cronSecret() {
     return clean(process.env.CRON_SECRET);
   },
+  /** OMDb — chave gratuita para testes locais não comerciais. */
+  get omdbKey() {
+    return clean(process.env.OMDB_API_KEY);
+  },
 };
 
-/** Sem token TMDB o site roda em modo demonstração (dados fictícios, noindex). */
+/**
+ * Sem token TMDB o site não é publicável: noindex, sem sitemap e sem sincronização.
+ * (Vale também para o modo OMDb, que é só para testes locais.)
+ */
 export function isDemoMode(): boolean {
   return !serverEnv.tmdbToken;
+}
+
+/** Fonte do catálogo: TMDB (prioritária) → OMDb (testes locais) → demonstração fictícia. */
+export function catalogSource(): 'tmdb' | 'omdb' | 'demo' {
+  if (serverEnv.tmdbToken) return 'tmdb';
+  if (serverEnv.omdbKey) return 'omdb';
+  return 'demo';
 }

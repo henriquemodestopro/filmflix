@@ -1,7 +1,7 @@
 import 'server-only';
 import { getAdminContext } from '@/lib/auth';
 import { getServiceSupabase } from '@/lib/supabase/server';
-import { isDemoMode, serverEnv } from '@/lib/env.server';
+import { catalogSource, isDemoMode, serverEnv } from '@/lib/env.server';
 import { isAdsConfigured, isAnalyticsConfigured, isSupabaseConfigured } from '@/lib/env';
 
 /** Cliente de leitura para telas do admin — só após verificação de papel no servidor. */
@@ -17,6 +17,11 @@ export async function adminReader() {
 export function integrationStatus() {
   return [
     { name: 'TMDB', ok: !isDemoMode(), note: isDemoMode() ? 'Sem token: modo demonstração' : 'Token configurado' },
+    {
+      name: 'OMDb (testes locais)',
+      ok: Boolean(serverEnv.omdbKey),
+      note: !serverEnv.omdbKey ? 'Opcional — não configurado' : catalogSource() === 'omdb' ? 'Chave configurada — catálogo de testes ativo' : 'Chave presente; TMDB tem prioridade',
+    },
     { name: 'Supabase (público)', ok: isSupabaseConfigured(), note: isSupabaseConfigured() ? 'URL e chave publicável' : 'Não configurado' },
     { name: 'Supabase (secreta)', ok: Boolean(serverEnv.supabaseSecretKey), note: serverEnv.supabaseSecretKey ? 'Configurada (oculta)' : 'Ausente' },
     { name: 'Watchmode', ok: Boolean(serverEnv.watchmodeKey), note: serverEnv.watchmodeKey ? 'Configurada — validar contrato' : 'Opcional — não configurado' },

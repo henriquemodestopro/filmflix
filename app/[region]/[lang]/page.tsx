@@ -40,7 +40,8 @@ export default async function HomePage({ params }: Params) {
   const catalog = getCatalog();
   const r = region.key;
 
-  const [trendingAll, trendingMovies, streamingNew, cinemas, trendingTv, free, topRated, genres, providers, articles, recent, ads] = await Promise.all([
+  const [showcase, trendingAll, trendingMovies, streamingNew, cinemas, trendingTv, free, topRated, genres, providers, articles, recent, ads] = await Promise.all([
+    catalog.showcase ? catalog.showcase(ctx) : null,
     catalog.trending('all', 'week', ctx),
     catalog.trending('movie', 'day', ctx),
     catalog.streamingReleases('movie', ctx),
@@ -58,6 +59,8 @@ export default async function HomePage({ params }: Params) {
   const hero = trendingAll.ok ? await buildHeroItems(trendingAll.data.results, ctx, locale) : [];
   const belowHero = adFor(ads, 'below-hero');
   const between = adFor(ads, 'between-sections');
+  // Seções que a fonte atual não oferece (ex.: listas no modo OMDb) são omitidas na home.
+  const offered = (res: { ok: boolean; error?: string }) => res.ok || res.error !== 'not_configured';
 
   return (
     <>
@@ -81,14 +84,15 @@ export default async function HomePage({ params }: Params) {
         </section>
       )}
 
-      <MovieCarousel title={t('home.trendingMovies')} href={withQuery(sectionPath(r, 'movies'), { sort: 'trending' })} result={trendingMovies} region={r} t={t} />
-      <MovieCarousel title={t('home.streamingReleases')} note={t('home.streamingReleasesNote')} href={sectionPath(r, 'new')} result={streamingNew} region={r} t={t} />
-      <MovieCarousel title={t('home.cinemaReleases')} href={sectionPath(r, 'new')} result={cinemas} region={r} t={t} />
+      {showcase && <MovieCarousel title={t('home.omdbShowcase')} note={t('home.omdbShowcaseNote')} result={showcase} region={r} t={t} />}
+      {offered(trendingMovies) && <MovieCarousel title={t('home.trendingMovies')} href={withQuery(sectionPath(r, 'movies'), { sort: 'trending' })} result={trendingMovies} region={r} t={t} />}
+      {offered(streamingNew) && <MovieCarousel title={t('home.streamingReleases')} note={t('home.streamingReleasesNote')} href={sectionPath(r, 'new')} result={streamingNew} region={r} t={t} />}
+      {offered(cinemas) && <MovieCarousel title={t('home.cinemaReleases')} href={sectionPath(r, 'new')} result={cinemas} region={r} t={t} />}
       {between && <AdSlot placement="between-sections" slotId={between.slotId} device={between.device} className="container-ff" />}
-      <MovieCarousel title={t('home.trendingTv')} href={withQuery(sectionPath(r, 'tv'), { sort: 'trending' })} result={trendingTv} region={r} t={t} />
-      <MovieCarousel title={t('home.top10')} note={t('home.top10Method')} href={sectionPath(r, 'top-10')} result={trendingAll} region={r} t={t} ranked limit={10} />
-      <MovieCarousel title={t('home.free')} href={sectionPath(r, 'free')} result={free} region={r} t={t} />
-      <MovieCarousel title={t('home.topRated')} href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} result={topRated} region={r} t={t} />
+      {offered(trendingTv) && <MovieCarousel title={t('home.trendingTv')} href={withQuery(sectionPath(r, 'tv'), { sort: 'trending' })} result={trendingTv} region={r} t={t} />}
+      {offered(trendingAll) && <MovieCarousel title={t('home.top10')} note={t('home.top10Method')} href={sectionPath(r, 'top-10')} result={trendingAll} region={r} t={t} ranked limit={10} />}
+      {offered(free) && <MovieCarousel title={t('home.free')} href={sectionPath(r, 'free')} result={free} region={r} t={t} />}
+      {offered(topRated) && <MovieCarousel title={t('home.topRated')} href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} result={topRated} region={r} t={t} />}
 
       {genres.ok && genres.data.length > 0 && (
         <section aria-labelledby="home-genres" className="container-ff py-6">

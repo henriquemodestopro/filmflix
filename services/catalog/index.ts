@@ -1,14 +1,18 @@
 import 'server-only';
-import { isDemoMode } from '@/lib/env.server';
+import { catalogSource } from '@/lib/env.server';
 import { DemoCatalogService } from './demo-catalog';
+import { OmdbCatalogService } from './omdb-catalog';
 import { TmdbCatalogService } from './tmdb-catalog';
 import type { CatalogService } from './types';
 
 let instance: CatalogService | null = null;
 
-/** Retorna TMDB quando há token; caso contrário o catálogo fictício de demonstração. */
+/** TMDB quando há token; OMDb (testes locais) quando há chave; senão o catálogo fictício de demonstração. */
 export function getCatalog(): CatalogService {
-  if (!instance) instance = isDemoMode() ? new DemoCatalogService() : new TmdbCatalogService();
+  if (!instance) {
+    const source = catalogSource();
+    instance = source === 'tmdb' ? new TmdbCatalogService() : source === 'omdb' ? new OmdbCatalogService() : new DemoCatalogService();
+  }
   return instance;
 }
 

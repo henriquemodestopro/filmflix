@@ -6,7 +6,7 @@
     "myList": "Minha lista", "login": "Entrar", "account": "Minha conta", "explore": "Explorar", "profile": "Perfil",
     "menu": "Menu", "closeMenu": "Fechar menu", "skipToContent": "Pular para o conteúdo", "top10": "Top 10", "mainNav": "Navegação principal"
   },
-  "demo": { "banner": "Modo demonstração: dados fictícios. Configure TMDB_API_TOKEN para usar o catálogo real.", "label": "DEMO" },
+  "demo": { "omdbBanner": "Modo de teste local: dados da OMDb (uso não comercial). Sinopses em inglês; disponibilidade nos streamings, listas e trailers exigem TMDB_API_TOKEN.", "banner": "Modo demonstração: dados fictícios. Configure TMDB_API_TOKEN para usar o catálogo real.", "label": "DEMO" },
   "common": {
     "seeAll": "Ver todos", "movie": "Filme", "tv": "Série", "loading": "Carregando…", "retry": "Tentar novamente",
     "previous": "Anterior", "next": "Próxima", "page": "Página {page} de {total}", "rating": "Avaliação", "source": "Fonte",
@@ -15,7 +15,7 @@
     "pause": "Pausar", "play": "Reproduzir", "slide": "Slide {n}", "updatedAt": "Atualizado em {date}", "sponsored": "Patrocinado"
   },
   "home": {
-    "searchTitle": "Qual filme ou série você quer assistir hoje?",
+    "omdbShowcase": "Seleção para testes (OMDb)", "omdbShowcaseNote": "Seleção fixa de títulos para validar a integração — não é ranking nem tendência.", "searchTitle": "Qual filme ou série você quer assistir hoje?",
     "trendingMovies": "Filmes em alta", "streamingReleases": "Recentes no streaming", "streamingReleasesNote": "Títulos lançados nos últimos 6 meses que já estão em serviços de assinatura na sua região.",
     "cinemaReleases": "Nos cinemas", "trendingTv": "Séries em alta", "top10": "Top 10 da semana",
     "top10Method": "Fonte: tendências semanais da TMDB (popularidade global, não audiência). Não é ranking de audiência oficial.",
@@ -40,7 +40,7 @@
     "monetizations": { "subscription": "Assinatura", "free": "Gratuito", "ads": "Gratuito com anúncios", "rent": "Aluguel", "buy": "Compra" }
   },
   "title": {
-    "original": "Título original", "director": "Direção", "creators": "Criação", "cast": "Elenco", "countries": "País", "genres": "Gêneros",
+    "otherRatings": "Outras avaliações", "original": "Título original", "director": "Direção", "creators": "Criação", "cast": "Elenco", "countries": "País", "genres": "Gêneros",
     "runtime": "Duração", "certification": "Classificação", "overview": "Sinopse", "noOverview": "Sinopse não disponível neste idioma.",
     "related": "Títulos relacionados", "recommendations": "Recomendações", "seasons": "Temporadas", "episodes": "Episódios", "status": "Status",
     "firstAir": "Estreia", "lastEpisode": "Último episódio", "nextEpisode": "Próximo episódio", "season": "Temporada {n}",
@@ -61,7 +61,7 @@
     "syncedNote": "Sincronizado com sua conta."
   },
   "states": {
-    "emptyTitle": "Nada por aqui", "errorTitle": "Algo deu errado", "errorBody": "Não conseguimos carregar este conteúdo. Tente novamente em instantes.",
+    "needsTmdb": "Esta seção depende do TMDB, que ainda não está configurado (TMDB_API_TOKEN). Use a busca para encontrar filmes e séries.", "emptyTitle": "Nada por aqui", "errorTitle": "Algo deu errado", "errorBody": "Não conseguimos carregar este conteúdo. Tente novamente em instantes.",
     "sourceError": "A fonte de dados está indisponível no momento.", "notFoundTitle": "Página não encontrada", "notFoundBody": "O endereço pode ter mudado ou o conteúdo não existe."
   },
   "pages": {

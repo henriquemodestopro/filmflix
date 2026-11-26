@@ -27,7 +27,7 @@ async function resolveEntity(kind: Kind, ctx: PageContext, slug: string, type: M
   const c = getCatalog();
   const cctx = { region: REGIONS[region], language };
   const list = kind === 'genre' ? await c.genres(type, cctx) : await c.providers(type, cctx);
-  if (!list.ok) return { error: true as const, id: parsed.id };
+  if (!list.ok) return { error: true as const, kind: list.error, id: parsed.id };
   const found = list.data.find((x) => x.id === parsed.id);
   if (!found) return null;
   const logo = 'logoPath' in found ? (found.logoPath as string | null) : null;
@@ -78,8 +78,8 @@ export function makeEntityPage(kind: Kind) {
     const { t, region } = ctx;
     const r = region.key;
     if (entity.error || !canonical) {
-      const { ErrorState } = await import('@/components/states');
-      return <div className="container-ff py-16"><ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} /></div>;
+      const { SourceErrorState } = await import('@/components/states');
+      return <div className="container-ff py-16"><SourceErrorState error={entity.error ? entity.kind : 'unavailable'} t={t} /></div>;
     }
     const regionName = region.name[ctx.locale === 'pt-BR' ? 'pt-BR' : 'en-US'];
     const vars: Record<string, string> = kind === 'genre' ? { genre: entity.name, region: regionName } : { provider: entity.name, region: regionName };

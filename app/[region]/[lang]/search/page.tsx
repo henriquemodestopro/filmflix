@@ -7,7 +7,7 @@ import { homePath, sectionPath, withQuery } from '@/lib/paths';
 import { SearchBar } from '@/components/SearchBar';
 import { MovieGrid } from '@/components/MovieCarousel';
 import { Pagination } from '@/components/Pagination';
-import { EmptyState, ErrorState } from '@/components/states';
+import { EmptyState, SourceErrorState } from '@/components/states';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
 type Props = {
@@ -52,7 +52,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
         <SearchBar size="lg" defaultValue={q} autoFocus={!q} />
       </div>
       {q.length > 0 && q.length < 2 && <p className="text-muted">{t('search.typeMore')}</p>}
-      {result && !result.ok && <ErrorState title={t('states.errorTitle')} body={t('states.sourceError')} />}
+      {result && !result.ok && <SourceErrorState error={result.error} t={t} />}
       {result?.ok && result.data.results.length === 0 && (
         <EmptyState title={t('search.noResults', { query: q })} body={t('search.noResultsHint')} />
       )}

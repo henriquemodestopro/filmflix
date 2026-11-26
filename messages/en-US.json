@@ -6,7 +6,7 @@
     "myList": "My list", "login": "Sign in", "account": "My account", "explore": "Explore", "profile": "Profile",
     "menu": "Menu", "closeMenu": "Close menu", "skipToContent": "Skip to content", "top10": "Top 10", "mainNav": "Main navigation"
   },
-  "demo": { "banner": "Demo mode: fictional data. Set TMDB_API_TOKEN to use the real catalog.", "label": "DEMO" },
+  "demo": { "omdbBanner": "Local test mode: data from OMDb (non-commercial use). Plots in English; streaming availability, lists and trailers require TMDB_API_TOKEN.", "banner": "Demo mode: fictional data. Set TMDB_API_TOKEN to use the real catalog.", "label": "DEMO" },
   "common": {
     "seeAll": "See all", "movie": "Movie", "tv": "TV Show", "loading": "Loading…", "retry": "Try again",
     "previous": "Previous", "next": "Next", "page": "Page {page} of {total}", "rating": "Rating", "source": "Source",
@@ -15,7 +15,7 @@
     "pause": "Pause", "play": "Play", "slide": "Slide {n}", "updatedAt": "Updated {date}", "sponsored": "Sponsored"
   },
   "home": {
-    "searchTitle": "What movie or show do you want to watch today?",
+    "omdbShowcase": "Test selection (OMDb)", "omdbShowcaseNote": "Fixed selection of titles to validate the integration — not a ranking or trend.", "searchTitle": "What movie or show do you want to watch today?",
     "trendingMovies": "Trending movies", "streamingReleases": "New on streaming", "streamingReleasesNote": "Titles released in the last 6 months that are already on subscription services in your region.",
     "cinemaReleases": "In theaters", "trendingTv": "Trending TV shows", "top10": "Top 10 this week",
     "top10Method": "Source: TMDB weekly trending (global popularity, not viewership). Not an official viewership ranking.",
@@ -40,7 +40,7 @@
     "monetizations": { "subscription": "Subscription", "free": "Free", "ads": "Free with ads", "rent": "Rent", "buy": "Buy" }
   },
   "title": {
-    "original": "Original title", "director": "Director", "creators": "Created by", "cast": "Cast", "countries": "Country", "genres": "Genres",
+    "otherRatings": "Other ratings", "original": "Original title", "director": "Director", "creators": "Created by", "cast": "Cast", "countries": "Country", "genres": "Genres",
     "runtime": "Runtime", "certification": "Rating", "overview": "Overview", "noOverview": "Overview not available in this language.",
     "related": "Related titles", "recommendations": "Recommendations", "seasons": "Seasons", "episodes": "Episodes", "status": "Status",
     "firstAir": "First aired", "lastEpisode": "Last episode", "nextEpisode": "Next episode", "season": "Season {n}",
@@ -61,7 +61,7 @@
     "syncedNote": "Synced with your account."
   },
   "states": {
-    "emptyTitle": "Nothing here", "errorTitle": "Something went wrong", "errorBody": "We couldn't load this content. Please try again shortly.",
+    "needsTmdb": "This section depends on TMDB, which is not configured yet (TMDB_API_TOKEN). Use search to find movies and series.", "emptyTitle": "Nothing here", "errorTitle": "Something went wrong", "errorBody": "We couldn't load this content. Please try again shortly.",
     "sourceError": "The data source is currently unavailable.", "notFoundTitle": "Page not found", "notFoundBody": "The address may have changed or the content doesn't exist."
   },
   "pages": {

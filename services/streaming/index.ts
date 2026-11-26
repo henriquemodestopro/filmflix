@@ -1,5 +1,5 @@
 import 'server-only';
-import { isDemoMode } from '@/lib/env.server';
+import { catalogSource } from '@/lib/env.server';
 import { DEMO_PROVIDERS, DEMO_TITLES } from '@/services/catalog/demo-data';
 import type { MediaType } from '@/types/catalog';
 import type { OffersResult, StreamingProviderService } from '@/types/streaming';
@@ -67,7 +67,11 @@ export class CompositeStreamingService {
 }
 
 export function getStreamingService(): CompositeStreamingService {
-  if (isDemoMode()) return new CompositeStreamingService([new DemoStreamingService()]);
+  const source = catalogSource();
+  if (source === 'demo') return new CompositeStreamingService([new DemoStreamingService()]);
+  // OMDb não informa disponibilidade e seus IDs (IMDb) não são IDs TMDB: nenhuma
+  // oferta é exibida — a UI mostra "fonte de disponibilidade não configurada".
+  if (source === 'omdb') return new CompositeStreamingService([]);
   return new CompositeStreamingService([
     new JustWatchStreamingService(),
     new WatchmodeStreamingService(),

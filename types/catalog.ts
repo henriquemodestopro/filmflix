@@ -1,7 +1,13 @@
 import type { RegionConfig } from '@/config/regions';
 
 export type MediaType = 'movie' | 'tv';
-export type RatingSource = 'TMDB' | 'DEMO';
+export type RatingSource = 'TMDB' | 'IMDb' | 'DEMO';
+
+/** Notas adicionais exatamente como a fonte fornece (ex.: Rotten Tomatoes "93%"). */
+export interface ExternalRating {
+  source: string;
+  value: string;
+}
 
 export interface TitleSummary {
   id: number;
@@ -69,6 +75,8 @@ export interface TitleDetails extends TitleSummary {
   trailer: Trailer | null;
   recommendations: TitleSummary[];
   similar: TitleSummary[];
+  /** Notas de outras fontes, quando a fonte do catálogo as fornece (OMDb). */
+  externalRatings?: ExternalRating[];
   // Séries
   numberOfSeasons: number | null;
   numberOfEpisodes: number | null;

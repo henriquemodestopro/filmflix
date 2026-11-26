@@ -11,9 +11,11 @@ import type {
   WatchProvider,
 } from '@/types/catalog';
 
-/** Contrato do catálogo. Implementações: TMDB (real) e Demo (fictícia, identificada). */
+/** Contrato do catálogo. Implementações: TMDB (real), OMDb (testes locais) e Demo (fictícia, identificada). */
 export interface CatalogService {
-  readonly mode: 'tmdb' | 'demo';
+  readonly mode: 'tmdb' | 'omdb' | 'demo';
+  /** Seleção fixa para a homepage quando a fonte não oferece listas (OMDb). Não é ranking. */
+  showcase?(ctx: CatalogContext): Promise<SourceResult<Paged<TitleSummary>>>;
   trending(type: MediaType | 'all', window: 'day' | 'week', ctx: CatalogContext, page?: number): Promise<SourceResult<Paged<TitleSummary>>>;
   popular(type: MediaType, ctx: CatalogContext, page?: number): Promise<SourceResult<Paged<TitleSummary>>>;
   topRated(type: MediaType, ctx: CatalogContext, page?: number): Promise<SourceResult<Paged<TitleSummary>>>;
