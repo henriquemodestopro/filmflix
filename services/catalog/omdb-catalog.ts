@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
   CatalogContext,
+  DiscoverFilters,
   Genre,
   MediaType,
   Paged,
@@ -15,6 +16,9 @@ import { omdbFetch, type OmdbRequestOptions } from '@/services/omdb/client';
 import { mapDetails, mapSearchItem, mapSeason, numericToImdb } from '@/services/omdb/mappers';
 import { omdbDetailsSchema, omdbSearchSchema, omdbSeasonSchema } from '@/services/omdb/schemas';
 import { normalizeText } from '@/utils/text';
+import { getPublishedLibrary } from '@/repositories/omdb-imports';
+import { discoverLibrary, libraryGenres, toDetails, toSummaries, topRatedLibrary } from '@/features/omdb-import/library';
+import type { ImportedTitle } from '@/features/omdb-import/types';
 import type { CatalogService } from './types';
 
 /** A OMDb não oferece listas, rankings, descoberta, gêneros nem provedores. */
@@ -34,17 +38,48 @@ const MAX_PAGES = 100; // limite de paginação da OMDb
 export class OmdbCatalogService implements CatalogService {
   readonly mode = 'omdb' as const;
 
-  constructor(private readonly opts: OmdbRequestOptions = {}) {}
+  constructor(
+    private readonly opts: OmdbRequestOptions = {},
+    /** Títulos importados pelo painel (Admin → Importar filmes e séries). */
+    private readonly library: () => Promise<ImportedTitle[]> = getPublishedLibrary,
+  ) {}
 
+  // Sem dados de popularidade/tendência/lançamentos/streaming na OMDb.
   trending = unsupported<Paged<TitleSummary>>;
   popular = unsupported<Paged<TitleSummary>>;
-  topRated = unsupported<Paged<TitleSummary>>;
   nowPlaying = unsupported<Paged<TitleSummary>>;
   upcoming = unsupported<Paged<TitleSummary>>;
   streamingReleases = unsupported<Paged<TitleSummary>>;
-  discover = unsupported<Paged<TitleSummary>>;
-  genres = unsupported<Genre[]>;
   providers = unsupported<WatchProvider[]>;
+
+  /** Biblioteca importada; vazia → "não configurado" (aviso neutro na interface). */
+  private async lib(): Promise<ImportedTitle[] | null> {
+    const lib = await this.library();
+    return lib.length > 0 ? lib : null;
+  }
+
+  /** Mais bem avaliados entre os títulos importados (nota IMDb, mínimo de votos). */
+  async topRated(type: MediaType, ctx: CatalogContext, page = 1): Promise<SourceResult<Paged<TitleSummary>>> {
+    const lib = await this.lib();
+    if (!lib) return { ok: false, error: 'not_configured' };
+    const p = topRatedLibrary(lib, type, page);
+    return { ok: true, data: { ...p, results: toSummaries(p.results, ctx.region.apiRegion, ctx.language) } };
+  }
+
+  /** Catálogo (filmes/séries/gêneros) a partir dos títulos importados. */
+  async discover(type: MediaType, filters: DiscoverFilters, ctx: CatalogContext): Promise<SourceResult<Paged<TitleSummary>>> {
+    const lib = await this.lib();
+    if (!lib) return { ok: false, error: 'not_configured' };
+    const p = discoverLibrary(lib, type, filters);
+    if (!p) return { ok: false, error: 'not_configured' }; // plataforma/modalidade/país… exigem TMDB
+    return { ok: true, data: { ...p, results: toSummaries(p.results, ctx.region.apiRegion, ctx.language) } };
+  }
+
+  async genres(type: MediaType, ctx: CatalogContext): Promise<SourceResult<Genre[]>> {
+    const lib = await this.lib();
+    if (!lib) return { ok: false, error: 'not_configured' };
+    return { ok: true, data: libraryGenres(lib, type, ctx.language) };
+  }
 
   async search(query: string, _ctx: CatalogContext, page = 1): Promise<SourceResult<Paged<TitleSummary>>> {
     // OMDb não ignora acentos: normalizamos ("Ação" → "acao").
@@ -67,6 +102,13 @@ export class OmdbCatalogService implements CatalogService {
   }
 
   async details(type: MediaType, id: number, ctx: CatalogContext): Promise<SourceResult<TitleDetails>> {
+    // Título já importado: usa os dados gravados (não gasta cota da OMDb).
+    const stored = (await this.library()).find((t) => t.imdbId === numericToImdb(id));
+    if (stored) {
+      const d = toDetails(stored, ctx.region.apiRegion, ctx.language);
+      if (d && d.mediaType === type) return { ok: true, data: d };
+      if (d) return { ok: false, error: 'not_found' };
+    }
     const r = await omdbFetch({ i: numericToImdb(id), plot: 'full' }, omdbDetailsSchema, { revalidate: DAY, ...this.opts });
     if (!r.ok) return r;
     if (!r.data) return { ok: false, error: 'not_found' };

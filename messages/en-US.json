@@ -15,6 +15,7 @@
     "pause": "Pause", "play": "Play", "slide": "Slide {n}", "updatedAt": "Updated {date}", "sponsored": "Sponsored"
   },
   "home": {
+    "libraryRecent": "Recently imported", "libraryNote": "Titles imported from OMDb via the admin panel. Data and IMDb ratings as provided by OMDb.", "libraryTopMovies": "Top-rated movies on IMDb", "libraryTopSeries": "Top-rated TV shows on IMDb", "libraryTopNote": "Sorted by the IMDb rating reported by OMDb (min. 1,000 votes), among imported titles. Not a viewership ranking.",
     "omdbShowcase": "Test selection (OMDb)", "omdbShowcaseNote": "Fixed selection of titles to validate the integration — not a ranking or trend.", "searchTitle": "What movie or show do you want to watch today?",
     "trendingMovies": "Trending movies", "streamingReleases": "New on streaming", "streamingReleasesNote": "Titles released in the last 6 months that are already on subscription services in your region.",
     "cinemaReleases": "In theaters", "trendingTv": "Trending TV shows", "top10": "Top 10 this week",
@@ -61,7 +62,7 @@
     "syncedNote": "Synced with your account."
   },
   "states": {
-    "needsTmdb": "This section depends on TMDB, which is not configured yet (TMDB_API_TOKEN). Use search to find movies and series.", "emptyTitle": "Nothing here", "errorTitle": "Something went wrong", "errorBody": "We couldn't load this content. Please try again shortly.",
+    "needsTmdb": "This section depends on TMDB, which is not configured yet (TMDB_API_TOKEN). In OMDb test mode, only titles imported in the admin panel appear here, and service/offer-type filters are unavailable. Use search to find movies and series.", "emptyTitle": "Nothing here", "errorTitle": "Something went wrong", "errorBody": "We couldn't load this content. Please try again shortly.",
     "sourceError": "The data source is currently unavailable.", "notFoundTitle": "Page not found", "notFoundBody": "The address may have changed or the content doesn't exist."
   },
   "pages": {

@@ -18,6 +18,7 @@ import { listPublishedArticles } from '@/repositories/articles';
 import { listRecentlyAddedTitles } from '@/repositories/titles';
 import { adFor, getActiveAds } from '@/repositories/ads';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
+import { libraryHomeRows } from '@/features/omdb-import/home';
 
 export const revalidate = 3600;
 
@@ -39,9 +40,11 @@ export default async function HomePage({ params }: Params) {
   const { region, locale, t, catalog: ctx } = await resolvePageContext(params);
   const catalog = getCatalog();
   const r = region.key;
+  // Modo OMDb: fileiras com os títulos importados pelo painel, organizados por categoria.
+  const libraryRows = catalog.mode === 'omdb' ? await libraryHomeRows(ctx, r, t) : [];
 
   const [showcase, trendingAll, trendingMovies, streamingNew, cinemas, trendingTv, free, topRated, genres, providers, articles, recent, ads] = await Promise.all([
-    catalog.showcase ? catalog.showcase(ctx) : null,
+    catalog.showcase && libraryRows.length === 0 ? catalog.showcase(ctx) : null,
     catalog.trending('all', 'week', ctx),
     catalog.trending('movie', 'day', ctx),
     catalog.streamingReleases('movie', ctx),
@@ -85,6 +88,9 @@ export default async function HomePage({ params }: Params) {
       )}
 
       {showcase && <MovieCarousel title={t('home.omdbShowcase')} note={t('home.omdbShowcaseNote')} result={showcase} region={r} t={t} />}
+      {libraryRows.map((row) => (
+        <MovieCarousel key={row.key} title={row.title} note={row.note} href={row.href} result={row.result} region={r} t={t} />
+      ))}
       {offered(trendingMovies) && <MovieCarousel title={t('home.trendingMovies')} href={withQuery(sectionPath(r, 'movies'), { sort: 'trending' })} result={trendingMovies} region={r} t={t} />}
       {offered(streamingNew) && <MovieCarousel title={t('home.streamingReleases')} note={t('home.streamingReleasesNote')} href={sectionPath(r, 'new')} result={streamingNew} region={r} t={t} />}
       {offered(cinemas) && <MovieCarousel title={t('home.cinemaReleases')} href={sectionPath(r, 'new')} result={cinemas} region={r} t={t} />}
@@ -92,7 +98,7 @@ export default async function HomePage({ params }: Params) {
       {offered(trendingTv) && <MovieCarousel title={t('home.trendingTv')} href={withQuery(sectionPath(r, 'tv'), { sort: 'trending' })} result={trendingTv} region={r} t={t} />}
       {offered(trendingAll) && <MovieCarousel title={t('home.top10')} note={t('home.top10Method')} href={sectionPath(r, 'top-10')} result={trendingAll} region={r} t={t} ranked limit={10} />}
       {offered(free) && <MovieCarousel title={t('home.free')} href={sectionPath(r, 'free')} result={free} region={r} t={t} />}
-      {offered(topRated) && <MovieCarousel title={t('home.topRated')} href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} result={topRated} region={r} t={t} />}
+      {offered(topRated) && libraryRows.length === 0 && <MovieCarousel title={t('home.topRated')} href={withQuery(sectionPath(r, 'movies'), { sort: 'rating' })} result={topRated} region={r} t={t} />}
 
       {genres.ok && genres.data.length > 0 && (
         <section aria-labelledby="home-genres" className="container-ff py-6">

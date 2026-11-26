@@ -52,7 +52,7 @@ proxy.ts             roteamento regional/slugs localizados (Next 16 "proxy", ant
 `/br`, `/br/filmes`, `/br/filmes/interestelar-157336`, `/br/series/breaking-bad-1396/temporada-1`, `/br/generos/acao-28`, `/br/plataformas/netflix-8`, `/br/gratuitos`, `/br/lancamentos`, `/br/top-10`, `/br/busca?q=…`, `/us/movies/interstellar-157336`, `/us/tv-shows/…`.
 
 ## Documentação
-`docs/INSTALLATION.md` · `SUPABASE_SETUP.md` · `TMDB_SETUP.md` · `STREAMING_API_SETUP.md` · `INTERNATIONALIZATION.md` · `SEO_SETUP.md` · `SEARCH_CONSOLE_SETUP.md` · `ANALYTICS_SETUP.md` · `ADSENSE_SETUP.md` · `DEPLOYMENT.md` (Vercel) · `NETLIFY_DEPLOYMENT.md` · `GITHUB_SETUP.md` · `CREDENTIALS_REPORT.md` · `SECURITY.md`
+`docs/INSTALLATION.md` · `SUPABASE_SETUP.md` · `TMDB_SETUP.md` · `STREAMING_API_SETUP.md` · `INTERNATIONALIZATION.md` · `SEO_SETUP.md` · `SEARCH_CONSOLE_SETUP.md` · `ANALYTICS_SETUP.md` · `ADSENSE_SETUP.md` · `DEPLOYMENT.md` (Vercel) · `NETLIFY_DEPLOYMENT.md` · `GITHUB_SETUP.md` · `CREDENTIALS_REPORT.md` · `SECURITY.md` · `OMDB_SETUP.md` · `OMDB_IMPORT.md` (importação de filmes e séries pelo painel, testes não comerciais)
 
 Especificação oficial: `CLAUDE.md` (cópia de `filmflix.md.md`). Progresso, testes e pendências: `PROGRESS.md`.
 

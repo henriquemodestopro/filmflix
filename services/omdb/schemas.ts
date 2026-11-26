@@ -44,6 +44,10 @@ export const omdbDetailsSchema = z.object({
   imdbID: z.string(),
   Type: z.string(),
   totalSeasons: str,
+  DVD: str,
+  BoxOffice: str,
+  Production: str,
+  Website: str,
 });
 
 export const omdbSeasonSchema = z.object({

@@ -15,6 +15,7 @@
     "pause": "Pausar", "play": "Reproduzir", "slide": "Slide {n}", "updatedAt": "Atualizado em {date}", "sponsored": "Patrocinado"
   },
   "home": {
+    "libraryRecent": "Importados recentemente", "libraryNote": "Títulos importados da OMDb pelo painel. Dados e notas do IMDb conforme a OMDb.", "libraryTopMovies": "Filmes mais bem avaliados no IMDb", "libraryTopSeries": "Séries mais bem avaliadas no IMDb", "libraryTopNote": "Ordenados pela nota IMDb informada pela OMDb (mín. 1.000 votos), entre os títulos importados. Não é ranking de audiência.",
     "omdbShowcase": "Seleção para testes (OMDb)", "omdbShowcaseNote": "Seleção fixa de títulos para validar a integração — não é ranking nem tendência.", "searchTitle": "Qual filme ou série você quer assistir hoje?",
     "trendingMovies": "Filmes em alta", "streamingReleases": "Recentes no streaming", "streamingReleasesNote": "Títulos lançados nos últimos 6 meses que já estão em serviços de assinatura na sua região.",
     "cinemaReleases": "Nos cinemas", "trendingTv": "Séries em alta", "top10": "Top 10 da semana",
@@ -61,7 +62,7 @@
     "syncedNote": "Sincronizado com sua conta."
   },
   "states": {
-    "needsTmdb": "Esta seção depende do TMDB, que ainda não está configurado (TMDB_API_TOKEN). Use a busca para encontrar filmes e séries.", "emptyTitle": "Nada por aqui", "errorTitle": "Algo deu errado", "errorBody": "Não conseguimos carregar este conteúdo. Tente novamente em instantes.",
+    "needsTmdb": "Esta seção depende do TMDB, que ainda não está configurado (TMDB_API_TOKEN). No modo de testes OMDb, só títulos importados pelo painel aparecem aqui, e filtros de plataforma/modalidade não estão disponíveis. Use a busca para encontrar filmes e séries.", "emptyTitle": "Nada por aqui", "errorTitle": "Algo deu errado", "errorBody": "Não conseguimos carregar este conteúdo. Tente novamente em instantes.",
     "sourceError": "A fonte de dados está indisponível no momento.", "notFoundTitle": "Página não encontrada", "notFoundBody": "O endereço pode ter mudado ou o conteúdo não existe."
   },
   "pages": {

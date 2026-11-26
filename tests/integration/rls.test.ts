@@ -176,3 +176,44 @@ describe('Integridade e funções', () => {
     expect(p.rows).toHaveLength(0);
   });
 });
+
+describe('RLS — importação OMDb (migration 20261125000005)', () => {
+  beforeAll(async () => {
+    await db.exec(`
+      insert into public.omdb_titles (imdb_id, media_type, title, year, data, is_published, fetched_at)
+      values ('tt0000001','movie','Visible',2000,'{}',true,now()), ('tt0000002','tv','Hidden',2001,'{}',false,now());
+      insert into public.omdb_import_history (imdb_id, title, action) values ('tt0000001','Visible','imported');
+    `);
+  });
+
+  it('anônimo lê só títulos publicados e nada do histórico/cota', async () => {
+    const r = await as(db, { role: 'anon' }, () => db.query<{ imdb_id: string }>('select imdb_id from public.omdb_titles'));
+    expect(r.rows.map((x) => x.imdb_id)).toEqual(['tt0000001']);
+    for (const t of ['omdb_import_history', 'api_usage_daily']) {
+      const h = await as(db, { role: 'anon' }, () => db.query(`select * from public.${t}`));
+      expect(h.rows, t).toHaveLength(0);
+    }
+  });
+
+  it('usuário comum não grava títulos nem incrementa a cota', async () => {
+    await expect(
+      as(db, { role: 'authenticated', sub: ALICE }, () => db.query(`insert into public.omdb_titles (imdb_id, media_type, title, data, fetched_at) values ('tt0000003','movie','x','{}',now())`)),
+    ).rejects.toThrow();
+    await expect(as(db, { role: 'authenticated', sub: ALICE }, () => db.query(`select public.increment_api_usage('omdb', current_date, 1)`))).rejects.toThrow();
+    await expect(as(db, { role: 'anon' }, () => db.query(`select public.increment_api_usage('omdb', current_date, 1)`))).rejects.toThrow();
+  });
+
+  it('administrador vê ocultos e histórico; chave primária impede duplicado', async () => {
+    const r = await as(db, { role: 'authenticated', sub: ADMIN }, () => db.query('select imdb_id from public.omdb_titles'));
+    expect(r.rows).toHaveLength(2);
+    const h = await as(db, { role: 'authenticated', sub: ADMIN }, () => db.query('select * from public.omdb_import_history'));
+    expect(h.rows).toHaveLength(1);
+    await expect(db.query(`insert into public.omdb_titles (imdb_id, media_type, title, data, fetched_at) values ('tt0000001','movie','dup','{}',now())`)).rejects.toThrow();
+  });
+
+  it('service_role incrementa a cota de forma atômica', async () => {
+    await as(db, { role: 'service_role' }, () => db.query(`select public.increment_api_usage('omdb', '2026-11-25', 2)`));
+    const r = await as(db, { role: 'service_role' }, () => db.query<{ n: number }>(`select public.increment_api_usage('omdb', '2026-11-25', 3) as n`));
+    expect(r.rows[0]!.n).toBe(5);
+  });
+});

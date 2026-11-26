@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 const MENU: [string, string][] = [
   ['/admin', 'Dashboard'],
   ['/admin/catalog', 'Catálogo'],
+  ['/admin/import', 'Importar filmes e séries'],
   ['/admin/reference', 'Gêneros · Plataformas · Países · Idiomas'],
   ['/admin/users', 'Usuários'],
   ['/admin/articles', 'Artigos'],
@@ -67,7 +68,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <main className="min-w-0 p-4 md:p-8">
               {ctx.kind === 'demo' && (
                 <p role="note" className="mb-6 rounded-lg border border-yellow-700/50 bg-yellow-950/60 p-3 text-sm text-yellow-100">
-                  Modo demonstração de desenvolvimento: Supabase não configurado. Telas somente leitura; ações desabilitadas. Em produção, esta área exige login de administrador.
+                  Modo demonstração de desenvolvimento: Supabase não configurado. Telas somente leitura; ações desabilitadas (exceto a importação OMDb, que grava em arquivo local). Em produção, esta área exige login de administrador.
                 </p>
               )}
               {children}

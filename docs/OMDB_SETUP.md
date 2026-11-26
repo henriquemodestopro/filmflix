@@ -30,11 +30,13 @@ temporadas e episódios (título, data e nota IMDb).
 
 ## 4. O que a OMDb NÃO fornece (nada é inventado)
 - **Disponibilidade em streaming, preços e links.** "Onde assistir" mostra "Fonte de disponibilidade não configurada".
-- Listas: em alta, populares, lançamentos, Top 10, gratuitos e melhores avaliados.
-- Navegação por gênero/plataforma e filtros (`/filmes`, `/series`, `/generos/...`, `/plataformas/...`). Essas páginas mostram um aviso de que dependem do TMDB.
+- Listas: em alta, populares, lançamentos, Top 10 e gratuitos.
+- Navegação por plataforma e filtros de plataforma/modalidade/país/idioma. Filmes, Séries e Gêneros funcionam só com os títulos importados.
 - Trailers, imagens de fundo (por isso não há hero na homepage), fotos do elenco, recomendações e títulos relacionados.
 
-A homepage mostra uma **seleção fixa** de títulos (`config/omdb-showcase.ts`), identificada como tal. Ela não é ranking.
+Com títulos importados pelo painel (**Admin → Importar filmes e séries**, ver `docs/OMDB_IMPORT.md`), a homepage
+e as páginas de Filmes, Séries e Gêneros passam a exibi-los, organizados por tipo, gênero e nota IMDb.
+Sem nenhum título importado, a homepage mostra uma **seleção fixa** (`config/omdb-showcase.ts`), identificada como tal.
 
 ## 5. Limites e cuidados
 - O plano gratuito tem limite diário de requisições. As respostas ficam em cache por 24h (detalhes) e 6h (busca).

@@ -152,10 +152,27 @@ Objetivo: testar o site localmente com dados reais sem token TMDB. **Não comerc
 - [x] Testes: `tests/unit/omdb.test.ts` (15 casos, mock). Ao vivo: busca, autocomplete, filme, série, temporada, redirecionamento 301 de slug, 404 de tipo errado, pôsteres no navegador (CSP), console sem erros. Build de produção e `test:secrets` (agora inclui `OMDB_API_KEY`) OK.
 - Limitações: OMDb busca pelo título em inglês/original (ex.: "interestelar" não encontra *Interstellar*); sinopses só em inglês; elenco sem fotos/personagens; IDs são do IMDb, então itens de "Minha lista" salvos neste modo não correspondem aos IDs TMDB depois.
 
+## Importação OMDb pelo painel (25–26/11/2026) ✅ local · 🟡 Supabase
+Objetivo: importar filmes e séries pela OMDb no admin e exibi-los no site. **Somente testes não comerciais.**
+- [x] `/admin/import` ("Importar filmes e séries"): pesquisa por título (filtro filme/série, ano), por ID IMDb, prévia (pôster/título/ano), importar individual, seleção múltipla, importação em lote sequencial com barra de progresso e cancelamento, histórico, publicar/ocultar.
+- [x] Duplicados: chave única = ID IMDb (PK no banco; checagem antes da requisição → não gasta cota).
+- [x] Cota diária: `OMDB_DAILY_LIMIT` (1000) − `OMDB_IMPORT_RESERVE` (100); contador por dia UTC; lote para ao esgotar ou se a OMDb recusar.
+- [x] Chave só no servidor (server actions); `test:secrets` confirmou que o valor real não está no bundle do cliente.
+- [x] Lista inicial `config/omdb-seed.ts`: 100 filmes + 50 séries, com validação por tipo/título/ano e fallback por pesquisa rígido.
+- [x] Armazenamento: Supabase (migration `20261125000005_omdb_imports.sql`, RLS) quando conectado; **sem Supabase → `.data/omdb-imports.json`** (fora do Git). ⏳ Pendência: conectar Supabase e aplicar a migration.
+- [x] Site no modo OMDb: homepage com categorias automáticas (recentes, top IMDb filmes/séries, gêneros), Filmes/Séries/Gêneros com filtros suportados, página do título lida do armazenamento (sem gastar cota).
+- Testes (reais, nesta máquina):
+  - Unitários `tests/unit/omdb-import.test.ts`: 20/20. RLS: 24/24 (4 novos). Suíte completa: lint 0, typecheck OK, 134 testes OK.
+  - **Ao vivo, 5 títulos primeiro** (`npm run test:live`): Shawshank, Godfather, Godfather II, Breaking Bad, Game of Thrones — 5 importados, 5 requisições.
+  - **Lote da lista inicial** (`LIVE_SEED=1 npm run test:live`): 1ª execução 141 importados + 5 duplicados + 4 recusados; revelou 2 importações erradas pelo fallback (*Se7en*/*Seven Samurai* casaram com entradas avulsas da OMDb) e 4 recusas indevidas por ano (OMDb usa ano de lançamento nos EUA). Corrigido: similaridade de título + ano ±3 no ID; fallback exige título idêntico, ano ±1 e ≥ 1.000 votos. As 2 entradas erradas foram removidas. 2ª execução: 144 duplicados + 6 importados → **150/150** (100 filmes, 50 séries; todos com pôster, sinopse e nota). Cota usada no dia: 162/1000.
+  - `npm run build` OK; `next start`: `/br`, `/us`, `/br/filmes`, `/br/series`, `/br/generos`, gênero, título → 200 com os títulos importados; sem erros no console; "Onde assistir" sem links inventados; `/admin/import` em produção sem Supabase → "Acesso restrito".
+- ⚠️ Não verificado: o fluxo de cliques do painel no navegador. O servidor `next dev` que já estava rodando (porta 3123) entrou em loop de recarregamento ("HMR hash mismatch") em todas as rotas `/admin` e erros de worker de static paths; não foi encerrado. Reinicie o `npm run dev` e teste em http://localhost:3000/admin/import.
+- Docs: `docs/OMDB_IMPORT.md` (novo), `docs/OMDB_SETUP.md`, `.env.example`.
+
 ## Pendências e decisões externas (⛔/⏳)
 1. **Marca e domínio** FilmFlix/filmflix.com: confirmar titularidade/registro antes de publicar.
 2. **Licenças comerciais**: TMDB (obrigatória para monetizar), JustWatch Partner ou Watchmode (opcional), aprovação AdSense, CMP TCF para Europa.
-3. **Credenciais** a configurar localmente/na Vercel: `TMDB_API_TOKEN`, Supabase (URL, publishable, secret), `CRON_SECRET`, GA4.
+3. **Credenciais** a configurar localmente/na Vercel: `TMDB_API_TOKEN`, Supabase (URL, publishable, secret), `CRON_SECRET`, GA4. Supabase também é necessário para persistir as importações OMDb fora desta máquina (migration `20261125000005`).
 4. Validar ao vivo: endpoints TMDB, sincronização/cron, Auth (e-mail, Google), sync de listas, admin/CMS, sitemaps com conteúdo real, eventos GA4.
 5. Lighthouse/CWV de laboratório e de campo (Speed Insights/CrUX) após deploy.
 6. Logo oficial TMDB no rodapé (hoje selo textual) conforme diretrizes de marca.

@@ -25,7 +25,7 @@ const movie = {
 const series = { ...movie, Title: 'Breaking Bad', Year: '2008–2013', Rated: 'TV-MA', Type: 'series', imdbID: 'tt0903747', totalSeasons: '5', Director: 'N/A', Ratings: [] };
 
 function service(f: ReturnType<typeof vi.fn>) {
-  return new OmdbCatalogService({ apiKey: 'k', fetchImpl: f as unknown as typeof fetch, retries: 0 });
+  return new OmdbCatalogService({ apiKey: 'k', fetchImpl: f as unknown as typeof fetch, retries: 0 }, async () => []);
 }
 
 describe('OMDb — utilitários', () => {

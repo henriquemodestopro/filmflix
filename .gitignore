@@ -40,6 +40,9 @@ supabase/.branches/
 !.vscode/extensions.json
 .idea/
 
+# Dados locais de desenvolvimento (importações OMDb sem Supabase)
+.data/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*
