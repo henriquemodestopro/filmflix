@@ -18,7 +18,8 @@
     "favicons": "node scripts/generate-favicons.mjs",
     "test:live": "vitest run --config vitest.live.config.ts",
     "check:supabase": "node scripts/check-supabase.mjs",
-    "db:setup-sql": "node scripts/build-supabase-setup.mjs"
+    "db:setup-sql": "node scripts/build-supabase-setup.mjs",
+    "build:hostinger": "next build --webpack"
   },
   "engines": {
     "node": ">=20.9.0"

@@ -1,4 +1,5 @@
-import type { NextConfig } from 'next';
+// Config em JavaScript puro (.mjs): servidores com Linux antigo (ex.: hospedagem compartilhada
+// da Hostinger) não conseguem compilar um next.config.ts no build.
 
 const isDev = process.env.NODE_ENV !== 'production';
 const supabaseOrigin = (() => {
@@ -48,7 +49,8 @@ const securityHeaders = [
  */
 const netlifyProductionUrl = process.env.NETLIFY === 'true' && process.env.CONTEXT === 'production' ? (process.env.URL ?? '') : '';
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   env: {
     NEXT_PUBLIC_NETLIFY_PRODUCTION_URL: netlifyProductionUrl,

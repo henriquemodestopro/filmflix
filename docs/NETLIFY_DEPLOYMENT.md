@@ -9,8 +9,8 @@
 |---|---|---|
 | Next.js 16 (SSR, SSG, ISR, rotas dinâmicas) | Adaptador oficial OpenNext `@netlify/plugin-nextjs` (fixado ≥ 5.16.9) | `netlify.toml`, `package.json` |
 | `proxy.ts` (sessão Supabase, região/idioma) | Executado pelo adaptador como Middleware/Proxy | `proxy.ts` |
-| Headers de segurança (CSP, HSTS…), `X-Robots-Tag` | Lidos do `next.config.ts` pelo adaptador | `next.config.ts` |
-| `next/image` (logo, capas do blog) | Netlify Image CDN, automático; respeita `remotePatterns` | `next.config.ts` |
+| Headers de segurança (CSP, HSTS…), `X-Robots-Tag` | Lidos do `next.config.mjs` pelo adaptador | `next.config.mjs` |
+| `next/image` (logo, capas do blog) | Netlify Image CDN, automático; respeita `remotePatterns` | `next.config.mjs` |
 | Imagens do TMDB | Direto do CDN do TMDB (sem consumir créditos de imagem) | `lib/images.ts` |
 | SEO: `robots.txt`, `sitemap.xml`, `/sitemaps/*`, canonical, hreflang, JSON-LD | Rotas do Next, sem mudanças | `app/` |
 | Supabase (Auth, RLS, listas, admin) | Igual à Vercel; só mudam as URLs de callback | `lib/supabase/*` |

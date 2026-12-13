@@ -19,7 +19,7 @@
 - Rate limiting em memória (busca 60/min, recomendações 30/min, cliques 60/min, exclusão 5/min). Em produção multi-instância, complemente com Vercel Firewall/Cloudflare WAF ou Redis (Upstash).
 - Cron: `Authorization: Bearer CRON_SECRET` (≥16 chars) comparado em tempo constante.
 
-## Headers (next.config.ts)
+## Headers (next.config.mjs)
 CSP, HSTS (2 anos, preload), `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, sem `X-Powered-By`; `/admin` e `/api` com `X-Robots-Tag: noindex`.
 **Pendência**: a CSP usa `'unsafe-inline'` em `script-src` (scripts inline do Next sem nonce; nonce exigiria renderização dinâmica em todas as páginas e eliminaria o ISR). Avaliar CSP com hashes/`'strict-dynamic'` quando suportado sem perda de cache.
 

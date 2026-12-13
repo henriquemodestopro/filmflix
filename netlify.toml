@@ -1,6 +1,6 @@
 # FilmFlix — configuração da Netlify (plano Free).
 # Next.js roda pelo adaptador oficial OpenNext (@netlify/plugin-nextjs): SSR, ISR,
-# rotas dinâmicas, Proxy/Middleware, next/image (Netlify Image CDN), headers e redirects do next.config.ts.
+# rotas dinâmicas, Proxy/Middleware, next/image (Netlify Image CDN), headers e redirects do next.config.mjs.
 # Variáveis de ambiente: cadastre no painel (Project configuration → Environment variables),
 # NUNCA aqui — este arquivo vai para o GitHub. Ver docs/NETLIFY_DEPLOYMENT.md.
 
