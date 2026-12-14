@@ -19,7 +19,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getStreamingService } from '@/services/streaming';
 import { generateJson, isAiConfigured } from '@/services/ai/llm';
 import {
-  ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, buildArticleFacts, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
+  ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, buildArticleFacts, capitalizeTitle, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
 } from '@/services/ai/article-writer';
 import { BATCH_LIMITS, pickForGenre, scheduleSlots, yearRange, type BatchItem } from '@/services/ai/batch-plan';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
@@ -429,7 +429,8 @@ async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string)
 
 /**
  * "Corrigir SEO com IA": refaz os fatos do título de origem e pede à IA que ajuste
- * o rascunho até cumprir o checklist (densidade, tamanhos, etc.). Só altera RASCUNHOS.
+ * o artigo até cumprir o checklist (densidade, tamanhos, palavras, título com maiúscula).
+ * Vale para rascunhos, agendados e publicados (o endereço/slug nunca muda).
  */
 export async function repairAiArticleAction(input: unknown): Promise<ActionState> {
   try {
@@ -441,7 +442,7 @@ export async function repairAiArticleAction(input: unknown): Promise<ActionState
     if (!admin) return { ok: false, message: 'Supabase não configurado' };
     const { data: a } = await admin.sb.from('articles').select('id,status,cover_url,category_id,related_titles,article_translations(*)').eq('id', p.id).maybeSingle();
     if (!a) return { ok: false, message: 'Artigo não encontrado.' };
-    if (a.status !== 'draft') return { ok: false, message: 'Só rascunhos podem ser corrigidos automaticamente.' };
+    if (a.status === 'archived') return { ok: false, message: 'Artigos arquivados não são corrigidos.' };
     const origin = ((a.related_titles ?? []) as { type?: string; tmdbId?: number; format?: string; targetWords?: number; ai?: boolean }[]).find((r) => r.ai);
     const tr = (a.article_translations as Record<string, string | null>[]).find((x) => x.locale === p.locale);
     if (!origin || !tr || !tr.focus_keyword) return { ok: false, message: 'Este artigo não foi gerado por IA (ou falta a palavra-chave).' };
@@ -449,14 +450,19 @@ export async function repairAiArticleAction(input: unknown): Promise<ActionState
     const type = origin.type === 'tv' ? 'tv' : 'movie';
     const cats = await loadCategories(admin.sb, p.locale);
     const facts = await loadArticleFacts(type, Number(origin.tmdbId), p.locale);
+    // Correção sem IA: título e meta title começando com maiúscula.
+    const title = capitalizeTitle(tr.title ?? '');
+    const metaTitle = capitalizeTitle(tr.meta_title ?? '');
+    const caseFixed = title !== (tr.title ?? '') || metaTitle !== (tr.meta_title ?? '');
     const current = {
-      title: tr.title ?? '', metaTitle: tr.meta_title ?? '', metaDescription: tr.meta_description ?? '', excerpt: tr.excerpt ?? '',
+      title, metaTitle, metaDescription: tr.meta_description ?? '', excerpt: tr.excerpt ?? '',
       coverAlt: tr.cover_alt ?? '', tags: [], body: tr.body_markdown ?? '', slug: tr.slug ?? '', focusKeyword: tr.focus_keyword,
       coverUrl: a.cover_url as string | null, categorySlug: null,
     };
-    const opts = writerOpts({ focusKeyword: tr.focus_keyword, format, locale: p.locale, targetWords: origin.targetWords }, cats.options);
+    // Artigos antigos (sem tamanho escolhido) devem ter pelo menos ~800 palavras.
+    const opts = writerOpts({ focusKeyword: tr.focus_keyword, format, locale: p.locale, targetWords: origin.targetWords ?? 800 }, cats.options);
     const r = await repairArticleDraft(current, facts, opts, generateJson);
-    if (!r.model) return { ok: true, message: r.failed.length ? 'A IA não conseguiu melhorar; ajuste manualmente.' : 'Já cumpre o checklist.', data: { score: r.score, failed: r.failed.map((c) => c.id) } };
+    if (!r.model && !caseFixed) return { ok: true, message: r.failed.length ? 'A IA não conseguiu melhorar; ajuste manualmente.' : 'Já cumpre o checklist.', data: { score: r.score, failed: r.failed.map((c) => c.id) } };
     await withAdmin('article.ai_repair', { type: 'article', id: p.id }, async (sb) => {
       const { error } = await sb.from('article_translations').update({
         title: r.draft.title, body_markdown: r.draft.body, excerpt: r.draft.excerpt || null, cover_alt: r.draft.coverAlt || null,

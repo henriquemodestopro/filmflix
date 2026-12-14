@@ -279,6 +279,11 @@ export function finalizeDraft(
   };
 }
 
+/** Título começando com letra maiúscula ("onde assistir…" → "Onde assistir…"). */
+export function capitalizeTitle(s: string): string {
+  return s.replace(/^(\s*["'“«(]?\s*)(\p{Ll})/u, (_, pre: string, ch: string) => pre + ch.toLocaleUpperCase('pt-BR'));
+}
+
 export function evaluateDraft(draft: AiArticleDraft, siteHost: string, targetWords?: number): { score: number; failed: SeoCheck[] } {
   const links = countLinks(draft.body, siteHost);
   const input = {

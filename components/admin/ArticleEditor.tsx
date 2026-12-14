@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { previewMarkdownAction, saveArticleAction } from '@/features/admin/actions';
+import { previewMarkdownAction, repairAiArticleAction, saveArticleAction } from '@/features/admin/actions';
 import { SEOEditor } from './SEOEditor';
 import { wordCount } from '@/lib/seo/score';
 
@@ -9,6 +9,38 @@ export interface ArticleEditorData {
   id: string; locale: 'pt-BR' | 'en-US'; title: string; slug: string; excerpt: string; body: string; coverUrl: string; coverAlt: string;
   authorName: string; categoryId: string; tags: string; metaTitle: string; metaDescription: string; focusKeyword: string;
   canonicalUrl: string; noindex: boolean; status: string; scheduledAt: string;
+  /** Gerado por IA (tem o título de origem para a IA corrigir). */
+  ai?: boolean;
+}
+
+/** "Corrigir com IA" dentro do editor: ajusta o que está fora dos parâmetros e recarrega o texto. */
+function AiFixButton({ id, locale, status }: { id: string; locale: 'pt-BR' | 'en-US'; status: string }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function run() {
+    const warn = status === 'published'
+      ? 'Este artigo já está publicado: a correção altera o texto no site (o endereço continua o mesmo). Alterações não salvas neste editor serão perdidas. Continuar?'
+      : 'Alterações não salvas neste editor serão perdidas. Continuar?';
+    if (!window.confirm(warn)) return;
+    setBusy(true);
+    setMsg(null);
+    const r = await repairAiArticleAction({ id, locale }).catch(() => null);
+    setBusy(false);
+    if (!r) return setMsg({ ok: false, text: 'Falha de rede.' });
+    // Texto alterado: recarrega o editor com a versão corrigida.
+    if (r.ok && r.message.startsWith('Corrigido')) {
+      window.location.reload();
+      return;
+    }
+    setMsg({ ok: r.ok, text: r.message });
+  }
+  return (
+    <div className="space-y-1">
+      <button type="button" className="btn btn-ghost" disabled={busy} onClick={run}>{busy ? 'Corrigindo com IA… (até 1 min)' : 'Corrigir com IA'}</button>
+      <p className="text-xs text-muted">Ajusta nota de SEO, densidade da palavra-chave, tamanho mínimo e título com maiúscula.</p>
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-green-400' : 'text-red-400'}`}>{msg.text}</p>}
+    </div>
+  );
 }
 
 /** Editor Markdown com pré-visualização SANITIZADA, metadados, tradução e fluxo editorial. */
@@ -74,6 +106,7 @@ export function ArticleEditor({ data, categories, readOnly, siteUrl }: { data: A
             {data.status === 'published' && <button name="intent" value="unpublish" className="btn btn-ghost">Despublicar</button>}
           </div>
           {state && <p role={state.ok ? 'status' : 'alert'} className={`text-sm ${state.ok ? 'text-green-400' : 'text-red-400'}`}>{state.message}</p>}
+          {data.ai && savedId && data.status !== 'archived' && <AiFixButton id={savedId} locale={data.locale} status={data.status} />}
         </div>
       </fieldset>
       <SEOEditor

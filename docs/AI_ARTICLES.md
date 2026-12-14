@@ -27,7 +27,7 @@ A IA escolhe, entre as categorias do banco (`article_categories`), a que melhor 
 - A IA recebe a meta de 7 a 12 ocorrências exatas no corpo (≈0,8%–1,5%), distribuídas de forma natural, longe dos limites.
 - A conta é a mesma do checklist: ocorrências exatas ÷ palavras do corpo.
 - Se ficar fora da faixa, o servidor pede uma correção à IA informando o número atual e a meta. No lote, o painel faz mais uma correção automática ("ajustando SEO…").
-- Na lista de artigos aparecem a **nota de SEO** e a **densidade** de cada um. O botão **Corrigir SEO com IA** refaz a correção, só em rascunhos gerados por IA.
+- Na lista de artigos aparecem a **nota de SEO** e a **densidade** de cada um. O botão **Corrigir com IA** (em cada linha, no editor, nos selecionados ou em **Corrigir com IA os fora do padrão**) ajusta nota de SEO, densidade (0,3%–3%), tamanho mínimo e título com maiúscula em artigos gerados por IA: rascunhos, agendados e publicados (o endereço não muda).
 - A publicação em massa **recusa** artigos com densidade fora de 0,3%–3%.
 
 Excesso de palavra-chave ("keyword stuffing") viola as políticas de spam do Google, que o AdSense também segue. Por isso a meta fica no meio da faixa, e não no limite. Para o AdSense, o critério mais importante é o conteúdo ter valor próprio: textos automáticos sem revisão podem ser recusados como "conteúdo de baixo valor".

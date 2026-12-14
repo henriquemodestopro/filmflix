@@ -26,6 +26,7 @@ export default async function EditArticle({ params, searchParams }: Props) {
       categoryId: a.category_id ? String(a.category_id) : '', tags: (a.tags ?? []).join(', '), metaTitle: (tr?.meta_title as string) ?? '',
       metaDescription: (tr?.meta_description as string) ?? '', focusKeyword: (tr?.focus_keyword as string) ?? '', canonicalUrl: (tr?.canonical_url as string) ?? '',
       noindex: Boolean(tr?.noindex), status: a.status, scheduledAt: a.scheduled_at ?? '',
+      ai: ((a.related_titles ?? []) as { ai?: boolean }[]).some((r) => r.ai),
     };
   }
   return (

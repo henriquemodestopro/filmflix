@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, insertSections, expansionRounds, isDensityOk, keywordStats, pickCategory, timeBudgetFor, wordPlan, writeArticleDraft,
+  buildArticleFacts, buildPrompt, capitalizeTitle, buildRepairPrompt, evaluateDraft, finalizeDraft, insertSections, expansionRounds, isDensityOk, keywordStats, pickCategory, timeBudgetFor, wordPlan, writeArticleDraft,
 } from '@/services/ai/article-writer';
 import { parseJsonLoose } from '@/services/ai/llm';
 import type { TitleDetails } from '@/types/catalog';
@@ -185,6 +185,12 @@ describe('rascunhos de artigos com IA', () => {
     expect(prompts[1]).toContain('Escreva 1400 a 1550 palavras');
     expect(prompts.filter((p) => p.includes('amplia')).length).toBe(2);
     expect(r.failed.map((c) => c.id)).not.toContain('word-target');
+  });
+
+  it('título passa a começar com maiúscula', () => {
+    expect(capitalizeTitle('onde assistir interestelar')).toBe('Onde assistir interestelar');
+    expect(capitalizeTitle('"órfã" vale a pena?')).toBe('"Órfã" vale a pena?');
+    expect(capitalizeTitle('Já certo')).toBe('Já certo');
   });
 
   it('insere seções antes do veredito quando houver', () => {

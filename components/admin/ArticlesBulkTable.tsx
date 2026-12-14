@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { bulkPublishArticlesAction, bulkSetAuthorAction, publishDueScheduledArticles, repairAiArticleAction } from '@/features/admin/actions';
@@ -24,6 +24,12 @@ export interface ArticleRow {
 
 const STATUS: Record<string, string> = { draft: 'rascunho', scheduled: 'agendado', published: 'publicado', archived: 'arquivado' };
 
+/** Artigo de IA fora dos parâmetros: SEO abaixo de 100, densidade fora de 0,3%–3%, menos de ~800 palavras ou título em minúscula. */
+export function needsAiFix(r: ArticleRow): boolean {
+  if (!r.ai || r.status === 'archived') return false;
+  return (r.score ?? 0) < 100 || !r.densityOk || r.words < 720 || /^\s*\p{Ll}/u.test(r.title);
+}
+
 /**
  * Lista de artigos com ações em massa: definir o autor (qualquer artigo) e publicar/agendar N por dia.
  * Publicação vale só para rascunhos aptos; o servidor recusa os que estão fora do padrão (densidade 0,3%–3%).
@@ -39,6 +45,8 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
   const [author, setAuthor] = useState(defaultAuthor);
+  const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
+  const stopRef = useRef(false);
   const [pending, start] = useTransition();
 
   // Sem cron configurado, os agendados vencidos são publicados quando o admin abre esta tela.
@@ -78,8 +86,57 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
     router.refresh();
   }
 
+  const outOfSpec = useMemo(() => rows.filter(needsAiFix), [rows]);
+  const selectedToFix = rows.filter((r) => selected.includes(r.id) && r.ai && r.status !== 'archived');
+
+  /** Corrige um artigo por vez (o plano gratuito da IA tem limite por minuto). */
+  async function fixMany(list: ArticleRow[]) {
+    if (!list.length) return;
+    const published = list.filter((r) => r.status === 'published').length;
+    if (published && !window.confirm(`${published} artigo(s) já publicado(s) serão alterados no site (o endereço continua o mesmo). Continuar?`)) return;
+    stopRef.current = false;
+    setMsg(null);
+    let ok = 0;
+    const errors: string[] = [];
+    setBatch({ done: 0, total: list.length });
+    for (const [i, row] of list.entries()) {
+      if (stopRef.current) break;
+      setFixing(row.id);
+      const r = await repairAiArticleAction({ id: row.id, locale: row.locale }).catch(() => null);
+      if (r?.ok) ok++;
+      else errors.push(`${row.title}: ${r?.message ?? 'falha de rede'}`);
+      setBatch({ done: i + 1, total: list.length });
+    }
+    setFixing(null);
+    setBatch(null);
+    const extra = errors.length ? ` Com problema: ${errors.slice(0, 3).join(' | ')}${errors.length > 3 ? '…' : ''}` : '';
+    setMsg({ ok: errors.length === 0, text: `Correção com IA: ${ok} de ${list.length} artigo(s) processado(s).${extra}` });
+    router.refresh();
+  }
+
   return (
     <div className="space-y-3">
+      {!readOnly && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-bg-2 p-3 text-sm">
+          {batch ? (
+            <>
+              <span className="font-semibold">Corrigindo com IA… {batch.done}/{batch.total}</span>
+              <button type="button" className="btn btn-ghost" onClick={() => { stopRef.current = true; }}>Parar</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn-primary" disabled={fixing !== null || outOfSpec.length === 0} onClick={() => fixMany(outOfSpec)}>
+                Corrigir com IA os fora do padrão ({outOfSpec.length})
+              </button>
+              <span className="text-muted">
+                {outOfSpec.length
+                  ? 'Ajusta nota de SEO, densidade da palavra-chave (0,3%–3%), tamanho mínimo e título com maiúscula. Um artigo por vez, cerca de 30 s a 1 min cada.'
+                  : 'Todos os artigos de IA estão dentro dos parâmetros.'}
+              </span>
+            </>
+          )}
+        </div>
+      )}
       {!readOnly && selected.length > 0 && (
         <div className="sticky top-2 z-10 space-y-3 rounded-xl border border-accent/60 bg-bg-2 p-4 shadow-lg">
           <p className="font-semibold">{selected.length} artigo(s) selecionado(s)</p>
@@ -90,6 +147,10 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
             </label>
             <button type="button" className="btn btn-ghost" disabled={pending || author.trim().length < 2} onClick={applyAuthor}>
               Definir autor em {selected.length}
+            </button>
+            <button type="button" className="btn btn-ghost" title="Só artigos gerados por IA"
+              disabled={pending || batch !== null || fixing !== null || selectedToFix.length === 0} onClick={() => fixMany(selectedToFix)}>
+              Corrigir com IA ({selectedToFix.length})
             </button>
           </div>
           <p className="text-sm font-semibold">Publicação: {toPublish.length} rascunho(s) apto(s){selected.length > toPublish.length ? ` (os outros ${selected.length - toPublish.length} já foram publicados ou têm a densidade fora de 0,3%–3%)` : ''}</p>
@@ -169,8 +230,11 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
                 <td className="p-3">{r.when?.slice(0, 16).replace('T', ' ') ?? '—'}</td>
                 <td className="space-x-3 whitespace-nowrap p-3">
                   <Link href={`/admin/articles/${r.id}?locale=${r.locale}`} className="underline">Editar</Link>
-                  {!readOnly && r.ai && r.status === 'draft' && (r.score ?? 0) < 100 && (
-                    <button type="button" className="underline" disabled={fixing !== null} onClick={() => fix(r)}>{fixing === r.id ? 'Corrigindo…' : 'Corrigir SEO com IA'}</button>
+                  {!readOnly && needsAiFix(r) && (
+                    <button type="button" className="underline" disabled={fixing !== null || batch !== null}
+                      onClick={() => { if (r.status !== 'published' || window.confirm('Este artigo já está publicado e será alterado no site. Continuar?')) void fix(r); }}>
+                      {fixing === r.id ? 'Corrigindo…' : 'Corrigir com IA'}
+                    </button>
                   )}
                 </td>
               </tr>
