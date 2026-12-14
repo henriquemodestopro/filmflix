@@ -19,7 +19,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getStreamingService } from '@/services/streaming';
 import { generateJson, isAiConfigured } from '@/services/ai/llm';
 import {
-  ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, buildArticleFacts, capitalizeTitle, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
+  ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, buildArticleFacts, fixTitleCase, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
 } from '@/services/ai/article-writer';
 import { BATCH_LIMITS, pickForGenre, scheduleSlots, yearRange, type BatchItem } from '@/services/ai/batch-plan';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
@@ -451,8 +451,8 @@ export async function repairAiArticleAction(input: unknown): Promise<ActionState
     const cats = await loadCategories(admin.sb, p.locale);
     const facts = await loadArticleFacts(type, Number(origin.tmdbId), p.locale);
     // Correção sem IA: título e meta title começando com maiúscula.
-    const title = capitalizeTitle(tr.title ?? '');
-    const metaTitle = capitalizeTitle(tr.meta_title ?? '');
+    const title = fixTitleCase(tr.title ?? '', facts.title);
+    const metaTitle = fixTitleCase(tr.meta_title ?? '', facts.title);
     const caseFixed = title !== (tr.title ?? '') || metaTitle !== (tr.meta_title ?? '');
     const current = {
       title, metaTitle, metaDescription: tr.meta_description ?? '', excerpt: tr.excerpt ?? '',

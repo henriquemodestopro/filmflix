@@ -286,7 +286,8 @@ export function finalizeDraft(
       ? `\n\n*Fonte dos dados: [TMDB](${facts.links.source}). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.*`
       : `\n\n*Data source: [TMDB](${facts.links.source}). This product uses the TMDB API but is not endorsed or certified by TMDB.*`;
   }
-  let metaTitle = d.metaTitle;
+  let metaTitle = fixTitleCase(d.metaTitle, facts.title);
+  d.title = fixTitleCase(d.title, facts.title);
   const suffix = ` | ${opts.siteName}`;
   if (metaTitle.length > 60 && metaTitle.endsWith(suffix)) metaTitle = metaTitle.slice(0, -suffix.length).trim();
   // Descrição longa demais: corta na última palavra inteira (a palavra-chave costuma estar no início).
@@ -302,6 +303,24 @@ export function finalizeDraft(
     coverUrl: facts.cover.url,
     categorySlug: opts.categories?.length ? pickCategory(category, opts.format ?? 'review', opts.categories) : null,
   };
+}
+
+/**
+ * Escreve o nome do filme/série como na TMDB ("onde assistir jogos vorazes" → "Onde assistir Jogos Vorazes"),
+ * trocando SÓ maiúsculas/minúsculas (a pontuação fica igual, para não quebrar a palavra-chave exata).
+ */
+export function fixTitleCase(s: string, titleName: string): string {
+  const words = titleName.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  let out = s;
+  if (words.length) {
+    const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${words.map((w) => `(${esc(w)})`).join('([^\\p{L}\\p{N}]+)')}(?![\\p{L}\\p{N}])`, 'giu');
+    out = s.replace(re, (...m: unknown[]) => {
+      const groups = (m.slice(1, 1 + words.length * 2 - 1) as string[]);
+      return groups.map((g, i) => (i % 2 === 0 ? words[i / 2]! : g)).join('');
+    });
+  }
+  return capitalizeTitle(out);
 }
 
 /** Título começando com letra maiúscula ("onde assistir…" → "Onde assistir…"). */

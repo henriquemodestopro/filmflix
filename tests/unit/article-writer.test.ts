@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildArticleFacts, buildPrompt, capitalizeTitle, buildRepairPrompt, evaluateDraft, finalizeDraft, insertSections, expansionRounds, isDensityOk, keywordStats, pickCategory, timeBudgetFor, wordPlan, writeArticleDraft,
+  buildArticleFacts, buildPrompt, capitalizeTitle, fixTitleCase, buildRepairPrompt, evaluateDraft, finalizeDraft, insertSections, expansionRounds, isDensityOk, keywordStats, pickCategory, timeBudgetFor, wordPlan, writeArticleDraft,
 } from '@/services/ai/article-writer';
 import { parseJsonLoose } from '@/services/ai/llm';
 import type { TitleDetails } from '@/types/catalog';
@@ -185,6 +185,14 @@ describe('rascunhos de artigos com IA', () => {
     expect(prompts[1]).toContain('Escreva 1400 a 1550 palavras');
     expect(prompts.filter((p) => p.includes('amplia')).length).toBe(2);
     expect(r.failed.map((c) => c.id)).not.toContain('word-target');
+  });
+
+  it('nome do título com as maiúsculas da TMDB, sem mudar a pontuação', () => {
+    expect(fixTitleCase('onde assistir jogos vorazes amanhecer na colheita – Guia', 'Jogos Vorazes: Amanhecer na Colheita'))
+      .toBe('Onde assistir Jogos Vorazes Amanhecer na Colheita – Guia');
+    expect(fixTitleCase('resenha de sem desistir: análise', 'Sem Desistir')).toBe('Resenha de Sem Desistir: análise');
+    expect(fixTitleCase('Onde assistir homem-aranha um novo dia', 'Homem-Aranha: Um Novo Dia')).toBe('Onde assistir Homem-Aranha Um Novo Dia');
+    expect(fixTitleCase('Toy Story 5 vale a pena?', 'Interestelar')).toBe('Toy Story 5 vale a pena?');
   });
 
   it('título passa a começar com maiúscula', () => {

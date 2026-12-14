@@ -49,6 +49,7 @@ async function titleUrls(region: RegionKey, type: MediaType): Promise<SitemapUrl
   const ctx = { region: REGIONS[region], language: lang };
   const c = getCatalog();
   const pages = Array.from({ length: TMDB_PAGES }, (_, i) => i + 1);
+  const untranslated: number[] = [];
   for (let i = 0; i < pages.length; i += 5) {
     const batch = pages.slice(i, i + 5);
     const results = await Promise.all(
@@ -57,7 +58,21 @@ async function titleUrls(region: RegionKey, type: MediaType): Promise<SitemapUrl
     for (const r of results) {
       if (!r?.ok) continue;
       for (const t of r.data.results) {
-        if (!out.has(t.id) && t.overview) out.set(t.id, { loc: absoluteUrl(titlePath(region, type, t.title, t.id)) });
+        if (!out.has(t.id) && t.overview) {
+          out.set(t.id, { loc: absoluteUrl(titlePath(region, type, t.title, t.id)) });
+          if (t.title === t.originalTitle) untranslated.push(t.id);
+        }
+      }
+    }
+  }
+  // As listas da TMDB às vezes trazem o nome original ("The Simpsons") enquanto a página usa o
+  // nome traduzido ("Os Simpsons"): o link do sitemap redirecionaria (308). Confere esses casos.
+  if (!lang.startsWith('en')) {
+    const ids = untranslated.slice(0, 120);
+    for (let i = 0; i < ids.length; i += 6) {
+      const res = await Promise.all(ids.slice(i, i + 6).map((id) => c.details(type, id, ctx).catch(() => null)));
+      for (const d of res) {
+        if (d?.ok && d.data.title) out.set(d.data.id, { loc: absoluteUrl(titlePath(region, type, d.data.title, d.data.id)) });
       }
     }
   }
