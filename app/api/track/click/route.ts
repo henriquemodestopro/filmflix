@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { getServiceSupabase } from '@/lib/supabase/server';
+import { isSameSiteOrigin } from '@/lib/request-origin';
 
 const schema = z.object({
   provider: z.string().min(1).max(80),
@@ -19,7 +20,7 @@ const schema = z.object({
 export async function POST(req: NextRequest) {
   if (!rateLimit(`click:${clientIp(req.headers)}`, 60, 60_000).ok) return new NextResponse(null, { status: 429 });
   const origin = req.headers.get('origin');
-  if (origin && origin !== req.nextUrl.origin) return new NextResponse(null, { status: 403 });
+  if (origin && !isSameSiteOrigin(req, origin)) return new NextResponse(null, { status: 403 });
   let body: unknown;
   try {
     body = await req.json();

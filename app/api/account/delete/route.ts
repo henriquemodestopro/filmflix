@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getServerSupabase, getServiceSupabase } from '@/lib/supabase/server';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
+import { isSameSiteOrigin } from '@/lib/request-origin';
 
 const schema = z.object({ confirm: z.enum(['EXCLUIR', 'DELETE']) });
 
@@ -13,7 +14,7 @@ const schema = z.object({ confirm: z.enum(['EXCLUIR', 'DELETE']) });
  */
 export async function POST(req: NextRequest) {
   if (!rateLimit(`del:${clientIp(req.headers)}`, 5, 60_000).ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
-  if (req.headers.get('origin') !== req.nextUrl.origin) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  if (!isSameSiteOrigin(req, req.headers.get('origin'))) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   if (!req.headers.get('content-type')?.includes('application/json')) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'confirmation_required' }, { status: 400 });
