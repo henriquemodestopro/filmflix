@@ -44,26 +44,38 @@ function list(xs: string[], locale: Loc, max = 4): string {
   return more ? `${items.join(', ')}${locale === 'pt-BR' ? ' e outras' : ' and more'}` : `${items.slice(0, -1).join(', ')}${and}${items.at(-1)}`;
 }
 
-/** Meta description própria (em vez da sinopse cortada com "…"), com plataformas reais. */
-export function titleMetaDescription(d: TitleDetails, offers: OffersResult | null, locale: string, regionIn: string): string {
+/** Monta o texto com o maior complemento que couber em `max` (sem cortar com "…"). */
+function fitParts(head: string, tails: string[], max: number): string {
+  for (const tail of tails) if ((head + tail).length <= max) return head + tail;
+  return head.length <= max ? head : head.slice(0, max - 1).replace(/[\s,;:]+\S*$/, '') + '.';
+}
+
+/** Meta description própria (em vez da sinopse cortada com "…"), com plataformas reais e até 160 caracteres. */
+export function titleMetaDescription(d: TitleDetails, offers: OffersResult | null, locale: string, regionIn: string, max = 160): string {
   const loc = L(locale);
   const p = groupProviders(offers);
   const y = d.year ? ` (${d.year})` : '';
   const kind = d.mediaType === 'movie' ? (loc === 'pt-BR' ? 'o filme' : 'the movie') : loc === 'pt-BR' ? 'a série' : 'the show';
-  if (loc === 'pt-BR') {
-    const where = p.stream.length
-      ? `está em ${list(p.stream, loc, 3)}`
-      : p.rentBuy.length
-        ? `está para alugar ou comprar em ${list(p.rentBuy, loc, 3)}`
-        : 'veja as opções de streaming, aluguel e compra';
-    return `Onde assistir ${d.title}${y} ${regionIn}: ${kind} ${where}. Sinopse, elenco, duração, classificação e onde ver online.`;
+  const pt = loc === 'pt-BR';
+  // Tenta com 3 plataformas; se não couber, com menos.
+  for (const n of [3, 2, 1]) {
+    const head = pt
+      ? p.stream.length
+        ? `Onde assistir ${d.title}${y} ${regionIn}: ${kind} está em ${list(p.stream, loc, n)}.`
+        : p.rentBuy.length
+          ? `Onde assistir ${d.title}${y} ${regionIn}: ${kind} está para alugar ou comprar em ${list(p.rentBuy, loc, n)}.`
+          : `Onde assistir ${d.title}${y} ${regionIn}: veja as opções de streaming, aluguel e compra.`
+      : p.stream.length
+        ? `Where to watch ${d.title}${y} ${regionIn}: ${kind} is on ${list(p.stream, loc, n)}.`
+        : p.rentBuy.length
+          ? `Where to watch ${d.title}${y} ${regionIn}: ${kind} is available to rent or buy on ${list(p.rentBuy, loc, n)}.`
+          : `Where to watch ${d.title}${y} ${regionIn}: see streaming, rental and purchase options.`;
+    const tails = pt
+      ? [' Sinopse, elenco, duração, classificação e onde ver online.', ' Sinopse, elenco e onde ver online.', ' Sinopse e elenco.']
+      : [' Plot, cast, runtime, rating and where to stream it online.', ' Plot, cast and where to stream it.', ' Plot and cast.'];
+    if (head.length <= max || n === 1) return fitParts(head, tails, max);
   }
-  const where = p.stream.length
-    ? `is on ${list(p.stream, loc, 3)}`
-    : p.rentBuy.length
-      ? `is available to rent or buy on ${list(p.rentBuy, loc, 3)}`
-      : 'see streaming, rental and purchase options';
-  return `Where to watch ${d.title}${y} ${regionIn}: ${kind} ${where}. Plot, cast, runtime, rating and where to stream it online.`;
+  return '';
 }
 
 export interface FaqItem {

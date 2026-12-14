@@ -78,7 +78,12 @@ export function withPage(title: string, page: number): string {
 }
 
 /** Templates de título "Onde assistir" (sobrescrevíveis via seo_metadata). */
-export function whereToWatchTitle(locale: string, title: string, year: number | null): string {
+export function whereToWatchTitle(locale: string, title: string, year: number | null, max = 60): string {
   const y = year ? ` (${year})` : '';
-  return locale.startsWith('pt') ? `Onde assistir ${title}${y} online? | FilmFlix` : `Where to watch ${title}${y} online | FilmFlix`;
+  const pt = locale.startsWith('pt');
+  // Do mais completo ao mais curto: o Google corta títulos acima de ~60 caracteres.
+  const options = pt
+    ? [`Onde assistir ${title}${y} online? | FilmFlix`, `Onde assistir ${title}${y} | FilmFlix`, `Onde assistir ${title}${y}`, `Onde assistir ${title}`]
+    : [`Where to watch ${title}${y} online | FilmFlix`, `Where to watch ${title}${y} | FilmFlix`, `Where to watch ${title}${y}`, `Where to watch ${title}`];
+  return options.find((o) => o.length <= max) ?? options[options.length - 1]!;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { titleFaq, titleMetaDescription } from '@/features/title/title-seo';
-import { withPage } from '@/lib/seo/metadata';
+import { whereToWatchTitle, withPage } from '@/lib/seo/metadata';
 import { watchActions } from '@/lib/seo/jsonld';
 import { REGIONS, regionIn } from '@/config/regions';
 import type { TitleDetails } from '@/types/catalog';
@@ -62,6 +62,27 @@ describe('SEO das páginas de título', () => {
     const a = watchActions([offer('Netflix', 'subscription', 'https://www.netflix.com/title/1', 'direct'), offer('Max', 'subscription', 'https://www.themoviedb.org/x', 'aggregator')], 'BR');
     expect(a).toHaveLength(1);
     expect(a[0]).toMatchObject({ '@type': 'WatchAction', target: { urlTemplate: 'https://www.netflix.com/title/1' }, expectsAcceptanceOf: { category: 'subscription' } });
+  });
+
+  it('description sem plataforma não tem erro de português e nunca usa "…"', () => {
+    const s = titleMetaDescription(d, offers([], 'empty'), 'pt-BR', 'no Brasil');
+    expect(s).toContain('no Brasil: veja as opções de streaming');
+    expect(s).not.toContain('o filme veja');
+    const long = { ...d, title: 'Lei & Ordem: Unidade de Vítimas Especiais', mediaType: 'tv' } as unknown as TitleDetails;
+    const many = offers(['Netflix', 'Amazon Prime Video', 'Globoplay', 'Max', 'Disney Plus'].map((n) => offer(n, 'subscription')));
+    const s2 = titleMetaDescription(long, many, 'pt-BR', 'no Brasil');
+    expect(s2.length).toBeLessThanOrEqual(160);
+    expect(s2).not.toContain('…');
+    expect(s2.endsWith('.')).toBe(true);
+  });
+
+  it('título "onde assistir" encurta para caber em 60 caracteres', () => {
+    expect(whereToWatchTitle('pt-BR', 'A Odisseia', 2026)).toBe('Onde assistir A Odisseia (2026) online? | FilmFlix');
+    const t = whereToWatchTitle('pt-BR', 'Lei & Ordem: Unidade de Vítimas Especiais', 1999);
+    expect(t.length).toBeLessThanOrEqual(60);
+    // Com o ano daria 62 caracteres: fica sem o ano.
+    expect(t).toBe('Onde assistir Lei & Ordem: Unidade de Vítimas Especiais');
+    expect(whereToWatchTitle('pt-BR', 'Recep İvedik 8 - Bölüm 1: Veresiye', 2026)).toBe('Onde assistir Recep İvedik 8 - Bölüm 1: Veresiye (2026)');
   });
 
   it('número da página entra antes da marca', () => {

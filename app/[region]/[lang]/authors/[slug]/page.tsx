@@ -35,7 +35,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return buildMetadata({
     title: pt ? `${name}: artigos e guias de onde assistir | FilmFlix` : `${name}: articles and where-to-watch guides | FilmFlix`,
     absoluteTitle: true,
-    description: bio ?? (pt ? `Artigos de ${name} no blog da FilmFlix: guias de onde assistir, resenhas e listas de filmes e séries.` : `Articles by ${name} on the FilmFlix blog: where-to-watch guides, reviews and movie and TV lists.`),
+    // Só a 1ª frase da bio: a bio inteira passa de 160 caracteres e seria cortada com "…".
+    description: (bio ? bio.split(/(?<=\.)\s/)[0] : undefined) ?? (pt ? `Artigos de ${name} no blog da FilmFlix: guias de onde assistir, resenhas e listas de filmes e séries.` : `Articles by ${name} on the FilmFlix blog: where-to-watch guides, reviews and movie and TV lists.`),
     path: sectionPath(ctx.region.key, 'authors', slug),
     region: ctx.region,
     image: profile.image ? (profile.image.startsWith('/') ? absoluteUrl(profile.image) : profile.image) : null,

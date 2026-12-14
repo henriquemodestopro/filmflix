@@ -11,7 +11,7 @@ type Doc = { title: string; description: string; body: string };
 const pt: Record<InfoPage, Doc> = {
   about: {
     title: 'Sobre a FilmFlix',
-    description: 'A FilmFlix é um guia independente para descobrir filmes e séries e saber onde assistir legalmente.',
+    description: 'A FilmFlix é um guia independente e gratuito para descobrir filmes e séries e saber onde assistir legalmente no streaming, para alugar ou comprar.',
     body: `A **FilmFlix** é um guia independente de descoberta de filmes e séries. Nosso objetivo é ajudar você a encontrar **onde assistir legalmente** — em serviços de assinatura, gratuitos, com anúncios, para alugar ou comprar.
 
 ## O que fazemos
@@ -31,7 +31,7 @@ Responsável pelo site: {{company}}.`,
   },
   contact: {
     title: 'Contato',
-    description: 'Fale com a equipe da FilmFlix.',
+    description: 'Fale com a equipe da FilmFlix: dúvidas, sugestões, correções de informações sobre filmes e séries e propostas de parceria.',
     body: `Para dúvidas, sugestões, correções, imprensa ou parcerias, utilize o canal abaixo.
 
 - E-mail: {{email}}
@@ -40,7 +40,7 @@ Para solicitações sobre dados pessoais (acesso, correção, exclusão), indiqu
   },
   privacy: {
     title: 'Política de Privacidade',
-    description: 'Como a FilmFlix coleta, usa e protege dados pessoais (LGPD/GDPR).',
+    description: 'Como a FilmFlix coleta, usa e protege seus dados pessoais, quais são seus direitos pela LGPD e GDPR e como pedir acesso, correção ou exclusão.',
     body: `Esta política explica como tratamos dados pessoais, em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei 13.709/2018) e, quando aplicável, o Regulamento Geral de Proteção de Dados da União Europeia (GDPR).
 
 **Controlador:** {{company}}. **Contato do encarregado (DPO):** {{email}}.
@@ -71,7 +71,7 @@ Criptografia em trânsito (HTTPS), controle de acesso por linha (RLS) e chaves s
   },
   terms: {
     title: 'Termos de Uso',
-    description: 'Condições para uso da FilmFlix.',
+    description: 'Condições para usar a FilmFlix: o que o site oferece, responsabilidades, limites das informações de disponibilidade e regras das contas de usuário.',
     body: `Ao usar a FilmFlix você concorda com estes termos.
 
 1. **Natureza do serviço.** A FilmFlix é um guia informativo. Não hospedamos nem transmitimos conteúdo audiovisual.
@@ -87,7 +87,7 @@ Responsável: {{company}}. Última atualização: {{updated}}.`,
   },
   cookies: {
     title: 'Política de Cookies',
-    description: 'Quais cookies e armazenamentos locais a FilmFlix usa.',
+    description: 'Quais cookies e armazenamentos locais a FilmFlix usa, para que servem e como aceitar, recusar ou mudar suas preferências a qualquer momento.',
     body: `## Essenciais (sempre ativos)
 - \`ff_region\` e \`ff_locale\`: país e idioma escolhidos (1 ano).
 - Cookies de sessão do Supabase: somente se você entrar na sua conta.
@@ -103,7 +103,7 @@ Você pode alterar sua escolha a qualquer momento em **Preferências de cookies*
   },
   editorial: {
     title: 'Política Editorial',
-    description: 'Princípios de independência, precisão e revisão do conteúdo da FilmFlix.',
+    description: 'Princípios editoriais da FilmFlix: independência, precisão, revisão do conteúdo antes da publicação, uso de fontes verificadas e correção de erros.',
     body: `- **Originalidade:** todos os artigos são escritos ou revisados pela equipe; não copiamos conteúdo de terceiros.
 - **Revisão humana:** nenhum conteúdo é publicado automaticamente sem revisão editorial.
 - **Verificação:** notícias são publicadas apenas com fontes verificáveis, citadas no texto.
@@ -113,7 +113,7 @@ Você pode alterar sua escolha a qualquer momento em **Preferências de cookies*
   },
   advertising: {
     title: 'Publicidade',
-    description: 'Como a publicidade funciona na FilmFlix.',
+    description: 'Como a publicidade funciona na FilmFlix: anúncios identificados, separação entre conteúdo editorial e comercial e respeito ao seu consentimento.',
     body: `A FilmFlix pode exibir anúncios para manter o serviço gratuito.
 
 - Anúncios são **sempre identificados** como "Publicidade".
@@ -125,7 +125,7 @@ Interessado em anunciar? Escreva para {{email}}.`,
   },
   affiliates: {
     title: 'Afiliados',
-    description: 'Transparência sobre links de afiliado na FilmFlix.',
+    description: 'Transparência sobre links de afiliado na FilmFlix: o que são, como são identificados no site e como funciona a remuneração por indicação.',
     body: `Alguns links para serviços podem ser **links de afiliado**: se você assinar ou comprar, a FilmFlix pode receber uma comissão, **sem custo adicional para você**.
 
 - Links de afiliado só existem quando há contrato vigente com o parceiro.
@@ -134,7 +134,7 @@ Interessado em anunciar? Escreva para {{email}}.`,
   },
   copyright: {
     title: 'Direitos Autorais',
-    description: 'Política de direitos autorais e procedimento de remoção.',
+    description: 'Política de direitos autorais da FilmFlix: uso de imagens e dados licenciados e como pedir a remoção de conteúdo que viole seus direitos.',
     body: `A FilmFlix respeita os direitos autorais. Não hospedamos filmes, séries ou arquivos para download.
 
 Imagens de catálogo (pôsteres, fundos, fotos) são fornecidas pela API da TMDB e exibidas para identificação das obras; trailers são incorporados a partir de canais oficiais.
@@ -143,7 +143,7 @@ Se você é titular de direitos e acredita que algum conteúdo infringe seus dir
   },
   credits: {
     title: 'Créditos e Atribuições',
-    description: 'Fontes de dados e atribuições obrigatórias.',
+    description: 'Fontes de dados e atribuições da FilmFlix: TMDB, JustWatch e demais provedores de informações sobre filmes, séries e disponibilidade no streaming.',
     body: `- **TMDB** — Este produto usa a API da TMDB, mas não é endossado nem certificado pela TMDB. Metadados, imagens e notas marcadas "TMDB" vêm de [themoviedb.org](https://www.themoviedb.org/).
 - **JustWatch** — Dados de disponibilidade por plataforma fornecidos pela [JustWatch](https://www.justwatch.com/) por meio da TMDB.
 - **YouTube** — Trailers incorporados a partir de canais oficiais.
@@ -154,7 +154,7 @@ Logotipos de serviços de streaming pertencem aos respectivos titulares.`,
   },
   corrections: {
     title: 'Correções',
-    description: 'Como reportar e como corrigimos erros.',
+    description: 'Como reportar um erro na FilmFlix e como corrigimos informações sobre filmes, séries, disponibilidade nas plataformas e artigos do blog.',
     body: `Encontrou um erro em uma página, artigo ou oferta? Escreva para {{email}} com a URL e a correção sugerida.
 
 - Erros factuais em artigos são corrigidos com nota de atualização e data.
@@ -165,7 +165,7 @@ Logotipos de serviços de streaming pertencem aos respectivos titulares.`,
 const en: Record<InfoPage, Doc> = {
   about: {
     title: 'About FilmFlix',
-    description: 'FilmFlix is an independent guide to discover movies and shows and find where to watch them legally.',
+    description: 'FilmFlix is a free, independent guide to discover movies and TV shows and find where to watch them legally: on streaming, to rent or to buy.',
     body: `**FilmFlix** is an independent movie and TV discovery guide. We help you find **where to watch legally** — on subscription, free, ad-supported, rental or purchase services.
 
 ## What we do
@@ -185,7 +185,7 @@ Site operator: {{company}}.`,
   },
   contact: {
     title: 'Contact',
-    description: 'Get in touch with the FilmFlix team.',
+    description: 'Get in touch with the FilmFlix team: questions, suggestions, corrections to movie and TV show information, and partnership proposals.',
     body: `For questions, suggestions, corrections, press or partnerships, use the channel below.
 
 - Email: {{email}}
@@ -194,7 +194,7 @@ For personal data requests (access, correction, deletion), include "Privacy" in 
   },
   privacy: {
     title: 'Privacy Policy',
-    description: 'How FilmFlix collects, uses and protects personal data (GDPR/LGPD).',
+    description: 'How FilmFlix collects, uses and protects your personal data, your rights under GDPR and LGPD, and how to request access, correction or deletion.',
     body: `This policy explains how we process personal data under Brazil's LGPD and, where applicable, the EU GDPR and other regional laws.
 
 **Controller:** {{company}}. **Privacy contact:** {{email}}.
@@ -225,7 +225,7 @@ Last updated: {{updated}}.`,
   },
   terms: {
     title: 'Terms of Use',
-    description: 'Conditions for using FilmFlix.',
+    description: 'Conditions for using FilmFlix: what the site offers, responsibilities, limits of availability information and the rules for user accounts.',
     body: `By using FilmFlix you agree to these terms.
 
 1. **Nature of the service.** FilmFlix is an informational guide. We don't host or stream audiovisual content.
@@ -241,7 +241,7 @@ Operator: {{company}}. Last updated: {{updated}}.`,
   },
   cookies: {
     title: 'Cookie Policy',
-    description: 'Which cookies and local storage FilmFlix uses.',
+    description: 'Which cookies and local storage FilmFlix uses, what they are for, and how to accept, refuse or change your preferences at any time.',
     body: `## Essential (always on)
 - \`ff_region\` and \`ff_locale\`: chosen country and language (1 year).
 - Supabase session cookies: only if you sign in.
@@ -257,7 +257,7 @@ You can change your choice at any time under **Cookie preferences** in the foote
   },
   editorial: {
     title: 'Editorial Policy',
-    description: 'Independence, accuracy and review principles for FilmFlix content.',
+    description: 'FilmFlix editorial principles: independence, accuracy, review of content before publishing, verified sources and transparent corrections.',
     body: `- **Originality:** every article is written or reviewed by our team; we don't copy third-party content.
 - **Human review:** nothing is published automatically without editorial review.
 - **Verification:** news is published only with verifiable sources cited in the text.
@@ -267,7 +267,7 @@ You can change your choice at any time under **Cookie preferences** in the foote
   },
   advertising: {
     title: 'Advertising',
-    description: 'How advertising works on FilmFlix.',
+    description: 'How advertising works on FilmFlix: labeled ads, separation between editorial and commercial content, and respect for your consent choices.',
     body: `FilmFlix may show ads to keep the service free.
 
 - Ads are **always labeled** "Advertisement".
@@ -279,7 +279,7 @@ Interested in advertising? Email {{email}}.`,
   },
   affiliates: {
     title: 'Affiliates',
-    description: 'Transparency about affiliate links on FilmFlix.',
+    description: 'Transparency about affiliate links on FilmFlix: what they are, how they are labeled on the site and how referral compensation works.',
     body: `Some links to services may be **affiliate links**: if you subscribe or buy, FilmFlix may earn a commission **at no extra cost to you**.
 
 - Affiliate links exist only under an active agreement with the partner.
@@ -288,7 +288,7 @@ Interested in advertising? Email {{email}}.`,
   },
   copyright: {
     title: 'Copyright',
-    description: 'Copyright policy and takedown procedure.',
+    description: 'FilmFlix copyright policy: use of licensed images and data, and how to request the removal of content that infringes your rights.',
     body: `FilmFlix respects copyright. We don't host movies, shows or downloadable files.
 
 Catalog images (posters, backdrops, photos) are provided by the TMDB API and shown to identify works; trailers are embedded from official channels.
@@ -297,7 +297,7 @@ If you own rights and believe content infringes them, email {{email}} with: the 
   },
   credits: {
     title: 'Credits & Attributions',
-    description: 'Data sources and required attributions.',
+    description: 'FilmFlix data sources and attributions: TMDB, JustWatch and other providers of movie, TV show and streaming availability information.',
     body: `- **TMDB** — This product uses the TMDB API but is not endorsed or certified by TMDB. Metadata, images and ratings labeled "TMDB" come from [themoviedb.org](https://www.themoviedb.org/).
 - **JustWatch** — Streaming availability data provided by [JustWatch](https://www.justwatch.com/) via TMDB.
 - **YouTube** — Trailers embedded from official channels.
@@ -308,7 +308,7 @@ Streaming service logos belong to their respective owners.`,
   },
   corrections: {
     title: 'Corrections',
-    description: 'How to report errors and how we fix them.',
+    description: 'How to report an error on FilmFlix and how we correct information about movies, TV shows, streaming availability and blog articles.',
     body: `Found an error on a page, article or offer? Email {{email}} with the URL and the suggested fix.
 
 - Factual errors in articles are corrected with an update note and date.

@@ -277,7 +277,7 @@
       "seoDescription": "Navegue por gênero e encontre filmes e séries de ação, terror, comédia, drama, ficção científica e mais, com onde assistir cada um no streaming {region}.",
       "item": "Filmes e séries de {genre}",
       "itemSeoTitle": "Filmes e séries de {genre} para assistir online | FilmFlix",
-      "itemDescription": "Filmes e séries de {genre} para assistir online {region}: veja os mais populares do gênero e em qual streaming cada um está.",
+      "itemDescription": "Filmes e séries de {genre} para assistir online {region}: veja os títulos mais populares do gênero e em qual streaming cada um está disponível.",
       "h1": "Filmes e séries por gênero",
       "intro": "Escolha um gênero para ver os filmes e séries mais populares dele e onde assistir cada um {region}. Há listas de ação, aventura, animação, comédia, crime, documentário, drama, família, fantasia, terror, romance, ficção científica, suspense e outros, sempre com as plataformas de streaming, aluguel e compra."
     },
@@ -288,7 +288,7 @@
       "seoDescription": "Veja o catálogo de cada serviço de streaming disponível {region}: Netflix, Prime Video, Max, Disney+, Globoplay, Apple TV e outros, com o que assistir hoje.",
       "item": "Catálogo {provider}: filmes e séries",
       "itemSeoTitle": "Catálogo {provider}: filmes e séries para assistir | FilmFlix",
-      "itemDescription": "Filmes e séries disponíveis no catálogo {provider} {region}: veja os títulos mais populares e o que assistir hoje no serviço.",
+      "itemDescription": "Filmes e séries no catálogo {provider} {region}: veja os títulos mais populares do serviço e o que assistir hoje, com filtros por gênero e ano.",
       "h1": "Plataformas de streaming {region}",
       "intro": "Todos os serviços de streaming disponíveis {region}, de Netflix, Prime Video, Max e Disney+ a opções gratuitas com anúncios. Abra uma plataforma para ver os filmes e séries mais populares do catálogo dela."
     },

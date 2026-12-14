@@ -288,7 +288,7 @@
       "seoDescription": "Browse the catalog of every streaming service available {region}: Netflix, Prime Video, Max, Disney+, Hulu, Peacock and more, with what to watch today.",
       "item": "{provider} catalog: movies and TV shows",
       "itemSeoTitle": "{provider} catalog: movies and TV shows to watch | FilmFlix",
-      "itemDescription": "Movies and TV shows on {provider} {region}: see the most popular titles in the catalog and what to watch on the service today.",
+      "itemDescription": "Movies and TV shows on {provider} {region}: see the most popular titles in the catalog and what to watch today, with genre and year filters.",
       "h1": "Streaming services {region}",
       "intro": "Every streaming service available {region}, from Netflix, Prime Video, Max and Disney+ to free ad-supported options. Open a service to see the most popular movies and shows in its catalog."
     },

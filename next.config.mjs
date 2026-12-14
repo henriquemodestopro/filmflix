@@ -69,6 +69,17 @@ const nextConfig = {
     ],
     minimumCacheTTL: 60 * 60 * 24 * 7,
   },
+  async redirects() {
+    return [
+      // www.filmflix.sbs (e qualquer www.) → domínio sem www, permanente: uma única versão do site para o Google.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www\\.(?<apex>.+)' }],
+        destination: 'https://:apex/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
