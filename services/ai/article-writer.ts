@@ -122,6 +122,16 @@ const FORMAT_BRIEF: Record<ArticleLocale, Record<ArticleFormat, string>> = {
       'Guia "vale a pena assistir?" sem spoilers. Seções sugeridas (H2): do que se trata; para quem é indicado (com base em gêneros, classificação e duração); destaques do elenco e da direção; recepção (somente a nota TMDB fornecida, citando a fonte); onde assistir (somente o que está em "availability"); perguntas frequentes (H3).',
     similar:
       'Lista de títulos parecidos. Abra explicando o que caracteriza o título base (gêneros, tom geral sem spoilers). Depois um H2 com a lista: um H3 por item de "similar", cada um com link interno para sua URL. Sobre cada item, fale apenas do que é seguro (nome e ano) e conecte ao título base de forma genérica — NÃO invente sinopse, elenco ou dados dos itens da lista. Termine com uma seção sobre onde assistir o título base.',
+    free:
+      'Guia "assistir de graça" SOMENTE com opções LEGAIS. Seções sugeridas (H2): dá para assistir de graça? (resposta direta: cite apenas ofertas de "availability" do tipo grátis ou com anúncios; se não houver, diga claramente que na data da consulta não há opção gratuita registrada na região); opções pagas mais baratas (assinatura, aluguel ou compra, só o que está em "availability"); testes grátis e cuidados (fale de forma genérica que algumas plataformas oferecem período de teste, sem inventar prazos ou preços); por que evitar sites piratas (riscos de vírus, golpes e baixa qualidade; NUNCA cite nem dê link para sites ou apps piratas); sobre o que é (sem spoilers); perguntas frequentes (H3).',
+    dubbed:
+      'Guia "assistir dublado". Você NÃO tem dados sobre idiomas de áudio: NUNCA afirme que uma plataforma tem ou não tem a versão dublada. Seções sugeridas (H2): onde assistir (só o que está em "availability", com a data da consulta); como escolher o áudio dublado ou a legenda (passo a passo genérico: menu de áudio e legendas no player, no app de celular e na TV); dublado ou legendado: qual escolher (prós e contras gerais); título original e país de origem (originalTitle e countries); sobre o que é (sem spoilers); perguntas frequentes (H3), sempre recomendando conferir os idiomas na página do título na plataforma.',
+    cast:
+      'Guia do elenco. Seções sugeridas (H2): elenco principal (um H3 por pessoa de "cast", com o personagem quando houver; NÃO invente outros trabalhos, idade, prêmios ou curiosidades dos atores); direção e criação (directors/creators); sobre o que é (sem spoilers, só a premissa); onde assistir (só "availability"); perguntas frequentes (H3).',
+    'how-long':
+      'Guia de duração. Filme: responda logo no início quanto tempo dura (runtimeMinutes, também em horas e minutos) e dê dicas genéricas de como encaixar a sessão. Série: responda quantas temporadas e episódios tem (seasons, episodes) e qual é a situação (status), e estime o tempo para maratonar SÓ se houver dados suficientes, deixando claro que é uma estimativa. Se o dado não existir, diga que não está disponível. Seções sugeridas (H2): resposta direta; sobre o que é (sem spoilers); para quem é indicado; onde assistir (só "availability"); perguntas frequentes (H3).',
+    'parents-guide':
+      'Guia para pais "classificação indicativa". Responda logo no início qual é a classificação (certification); se for null, diga que a classificação não está disponível e oriente a conferir no app ou no site oficial. Seções sugeridas (H2): classificação e o que ela significa de forma geral; é para crianças? (com base apenas na classificação, gêneros e premissa; NÃO invente cenas, violência, linguagem ou conteúdo específico); duração (runtimeMinutes) ou temporadas; dicas para assistir em família (controle dos pais nas plataformas, de forma genérica); onde assistir (só "availability"); perguntas frequentes (H3).',
   },
   'en-US': {
     review:
@@ -132,6 +142,16 @@ const FORMAT_BRIEF: Record<ArticleLocale, Record<ArticleFormat, string>> = {
       '"Is it worth watching?" spoiler-free guide. Suggested H2 sections: what it is about; who will enjoy it (based on genres, rating and runtime); cast and director highlights; reception (only the provided TMDB score, citing the source); where to watch (only "availability"); FAQ (H3).',
     similar:
       'List of similar titles. Open by explaining what defines the base title (genres, overall tone, no spoilers). Then an H2 with the list: one H3 per item in "similar", each with an internal link to its URL. For each item only state safe facts (name and year) and connect it to the base title in general terms — do NOT invent plots, cast or data for list items. End with a section on where to watch the base title.',
+    free:
+      '"Watch for free" guide with LEGAL options ONLY. Suggested H2 sections: can you watch it for free? (direct answer: cite only free or ad-supported offers from "availability"; if none, clearly say no free option is listed in the region as of the check date); cheapest paid options (subscription, rent or buy, only from "availability"); free trials and caveats (say generically that some services offer trials, without inventing durations or prices); why to avoid pirate sites (malware, scams, poor quality; NEVER name or link pirate sites or apps); what it is about (no spoilers); FAQ (H3).',
+    dubbed:
+      '"Watch dubbed" guide. You have NO audio language data: NEVER claim a service does or does not offer a dub. Suggested H2 sections: where to watch (only "availability", with the check date); how to pick dubbed audio or subtitles (generic steps: audio and subtitle menu on web, phone and TV apps); dubbed vs subtitled (general pros and cons); original title and country (originalTitle and countries); what it is about (no spoilers); FAQ (H3), always advising to check languages on the title page of the service.',
+    cast:
+      'Cast guide. Suggested H2 sections: main cast (one H3 per person in "cast", with the character when given; do NOT invent other roles, ages, awards or trivia); director and creators (directors/creators); what it is about (no spoilers, premise only); where to watch (only "availability"); FAQ (H3).',
+    'how-long':
+      'Runtime guide. Movie: answer up front how long it is (runtimeMinutes, also in hours and minutes) and give generic tips to fit the viewing in. Show: answer how many seasons and episodes it has (seasons, episodes) and its status, and estimate binge time ONLY if the data allows, clearly labelled as an estimate. If data is missing, say it is not available. Suggested H2 sections: direct answer; what it is about (no spoilers); who it is for; where to watch (only "availability"); FAQ (H3).',
+    'parents-guide':
+      'Parents guide "age rating". Answer up front what the rating is (certification); if null, say the rating is not available and advise checking the app or official site. Suggested H2 sections: the rating and what it generally means; is it for kids? (based only on rating, genres and premise; do NOT invent scenes, violence, language or specific content); runtime (runtimeMinutes) or seasons; tips for family viewing (generic parental controls on streaming services); where to watch (only "availability"); FAQ (H3).',
   },
 };
 
@@ -146,6 +166,11 @@ const FORMAT_CATEGORY: Record<ArticleFormat, string> = {
   'where-to-watch': 'onde-assistir',
   guide: 'criticas',
   similar: 'recomendacoes',
+  free: 'onde-assistir',
+  dubbed: 'onde-assistir',
+  cast: 'criticas',
+  'how-long': 'onde-assistir',
+  'parents-guide': 'criticas',
 };
 
 export function pickCategory(suggested: string | undefined, format: ArticleFormat, categories: CategoryOption[]): string | null {

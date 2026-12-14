@@ -46,6 +46,10 @@ describe('lote de rascunhos com IA', () => {
   it('palavra-chave sugerida é limpa e curta', () => {
     expect(suggestKeyword('where-to-watch', 'Duna: Parte Dois', 'movie', 'pt-BR')).toBe('onde assistir duna parte dois');
     expect(suggestKeyword('similar', 'Ruptura', 'tv', 'pt-BR')).toBe('séries parecidas com ruptura');
+    expect(suggestKeyword('dubbed', 'Duna', 'movie', 'pt-BR')).toBe('assistir duna dublado');
+    expect(suggestKeyword('how-long', 'Ruptura', 'tv', 'pt-BR')).toBe('quantas temporadas tem ruptura');
+    expect(suggestKeyword('how-long', 'Duna', 'movie', 'pt-BR')).toBe('duração do filme duna');
+    expect(suggestKeyword('parents-guide', 'Duna', 'movie', 'en-US')).toBe('duna age rating');
     expect(suggestKeyword('review', 'X'.repeat(100), 'movie', 'en-US').length).toBeLessThanOrEqual(70);
   });
 });

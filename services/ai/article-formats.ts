@@ -1,5 +1,5 @@
 /** Formatos de artigo gerados por IA (compartilhado entre cliente e servidor, sem dependências). */
-export const ARTICLE_FORMATS = ['review', 'where-to-watch', 'guide', 'similar'] as const;
+export const ARTICLE_FORMATS = ['review', 'where-to-watch', 'guide', 'similar', 'free', 'dubbed', 'cast', 'how-long', 'parents-guide'] as const;
 export type ArticleFormat = (typeof ARTICLE_FORMATS)[number];
 
 export const FORMAT_LABELS: Record<ArticleFormat, string> = {
@@ -7,6 +7,11 @@ export const FORMAT_LABELS: Record<ArticleFormat, string> = {
   'where-to-watch': 'Onde assistir (guia de disponibilidade)',
   guide: 'Vale a pena assistir? (guia sem spoilers)',
   similar: 'Títulos parecidos (lista de recomendações)',
+  free: 'Assistir grátis (só opções legais: grátis com anúncios, teste)',
+  dubbed: 'Assistir dublado (onde tem e como trocar o áudio)',
+  cast: 'Elenco e personagens',
+  'how-long': 'Duração do filme / quantas temporadas tem a série',
+  'parents-guide': 'Classificação indicativa (é para crianças?)',
 };
 
 const KEYWORDS: Record<'pt-BR' | 'en-US', Record<ArticleFormat, (t: string, type: 'movie' | 'tv') => string>> = {
@@ -16,12 +21,22 @@ const KEYWORDS: Record<'pt-BR' | 'en-US', Record<ArticleFormat, (t: string, type
     'where-to-watch': (t) => `onde assistir ${t}`,
     guide: (t) => `vale a pena assistir ${t}`,
     similar: (t, type) => (type === 'tv' ? `séries parecidas com ${t}` : `filmes parecidos com ${t}`),
+    free: (t) => `assistir ${t} grátis`,
+    dubbed: (t) => `assistir ${t} dublado`,
+    cast: (t) => `elenco de ${t}`,
+    'how-long': (t, type) => (type === 'tv' ? `quantas temporadas tem ${t}` : `duração do filme ${t}`),
+    'parents-guide': (t) => `classificação indicativa de ${t}`,
   },
   'en-US': {
     review: (t) => `${t} review`,
     'where-to-watch': (t) => `where to watch ${t}`,
     guide: (t) => `is ${t} worth watching`,
     similar: (t, type) => `${type === 'tv' ? 'shows' : 'movies'} like ${t}`,
+    free: (t) => `watch ${t} for free`,
+    dubbed: (t) => `where to watch ${t} dubbed`,
+    cast: (t) => `${t} cast`,
+    'how-long': (t, type) => (type === 'tv' ? `how many seasons of ${t}` : `how long is ${t}`),
+    'parents-guide': (t) => `${t} age rating`,
   },
 };
 
