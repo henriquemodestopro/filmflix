@@ -57,6 +57,12 @@ async function callGroq(p: LlmPrompt): Promise<LlmResult> {
   }
 }
 
+/** Espaço de resposta que ainda cabe no limite de 8.000 tokens por pedido do plano gratuito. */
+export function groqMaxTokens(p: Pick<LlmPrompt, 'system' | 'user'>): number {
+  const input = Math.ceil((p.system.length + p.user.length) / 3);
+  return Math.max(1000, Math.min(6000, 7600 - input));
+}
+
 async function callGroqOnce(p: LlmPrompt): Promise<LlmResult> {
   const model = serverEnv.groqModel;
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -70,7 +76,9 @@ async function callGroqOnce(p: LlmPrompt): Promise<LlmResult> {
       ],
       response_format: { type: 'json_object' },
       temperature: 0.7,
-      max_completion_tokens: 6000,
+      // Plano gratuito: entrada + max_completion_tokens precisam caber em 8.000 tokens/min, senão a Groq
+      // recusa com 413 (pedido grande demais). Estimativa conservadora: ~3 caracteres por token.
+      max_completion_tokens: groqMaxTokens(p),
       // Modelos de raciocínio (gpt-oss): raciocínio curto = resposta bem mais rápida, sobra tempo para o texto.
       ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
     }),
