@@ -25,6 +25,13 @@ const KEYWORDS: Record<'pt-BR' | 'en-US', Record<ArticleFormat, (t: string, type
   },
 };
 
+/**
+ * Tamanhos de artigo oferecidos no painel (palavras no corpo). O AdSense não exige um mínimo
+ * oficial; avalia valor e originalidade. 800–1.500 palavras úteis é a faixa mais segura.
+ */
+export const WORD_TARGETS = [800, 1500, 2500, 3500] as const;
+export const DEFAULT_TARGET_WORDS = 1500;
+
 /** Palavra-chave sugerida: como as pessoas pesquisam, em minúsculas, sem pontuação, até 70 caracteres. */
 export function suggestKeyword(format: ArticleFormat, title: string, type: 'movie' | 'tv', locale: 'pt-BR' | 'en-US'): string {
   const clean = title.toLowerCase().replace(/[:;!?¿¡"“”()[\]]/g, ' ').replace(/\s+/g, ' ').trim();

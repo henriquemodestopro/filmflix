@@ -19,7 +19,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getStreamingService } from '@/services/streaming';
 import { generateJson, isAiConfigured } from '@/services/ai/llm';
 import {
-  ARTICLE_FORMATS, buildArticleFacts, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
+  ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, buildArticleFacts, isDensityOk, repairArticleDraft, writeArticleDraft, type ArticleFormat, type CategoryOption,
 } from '@/services/ai/article-writer';
 import { BATCH_LIMITS, pickForGenre, scheduleSlots, yearRange, type BatchItem } from '@/services/ai/batch-plan';
 import { DEFAULT_FILTERS } from '@/features/catalog/filters';
@@ -344,6 +344,8 @@ const aiArticleSchema = z.object({
   focusKeyword: z.string().trim().min(3).max(70),
   format: z.enum(ARTICLE_FORMATS),
   locale: z.enum(['pt-BR', 'en-US']),
+  // Palavras desejadas no corpo do artigo (escolhidas no painel).
+  targetWords: z.coerce.number().int().min(300).max(4000).default(DEFAULT_TARGET_WORDS),
 });
 
 const AI_HOURLY_LIMIT = 60;
@@ -377,8 +379,9 @@ async function loadCategories(sb: SupabaseClient, locale: 'pt-BR' | 'en-US'): Pr
   };
 }
 
-const writerOpts = (p: { focusKeyword: string; format: ArticleFormat; locale: 'pt-BR' | 'en-US' }, categories: CategoryOption[]) => ({
+const writerOpts = (p: { focusKeyword: string; format: ArticleFormat; locale: 'pt-BR' | 'en-US'; targetWords?: number }, categories: CategoryOption[]) => ({
   focusKeyword: p.focusKeyword, format: p.format, locale: p.locale, siteName: publicEnv.siteName, siteHost: new URL(publicEnv.siteUrl).host, categories,
+  targetWords: p.targetWords ?? DEFAULT_TARGET_WORDS,
 });
 
 /** Gera e salva UM rascunho com categoria. Nunca publica: publicar exige revisão editorial (editor + banco). */
@@ -398,7 +401,7 @@ async function createAiDraft(p: z.infer<typeof aiArticleSchema>, userId: string)
       category_id: draft.categorySlug ? cats.ids.get(draft.categorySlug) ?? null : null,
       // Guarda a origem para "Corrigir SEO com IA" refazer os fatos depois.
       // `id` é o formato lido pela página do título ("Artigos relacionados").
-      related_titles: [{ type: p.type, id: p.tmdbId, tmdbId: p.tmdbId, format: p.format, ai: true }],
+      related_titles: [{ type: p.type, id: p.tmdbId, tmdbId: p.tmdbId, format: p.format, targetWords: p.targetWords, ai: true }],
     }).select('id').single();
     if (error || !data) throw new Error(error?.message ?? 'insert failed');
     // Slug único: se a palavra-chave já foi usada, acrescenta um sufixo curto.
@@ -439,7 +442,7 @@ export async function repairAiArticleAction(input: unknown): Promise<ActionState
     const { data: a } = await admin.sb.from('articles').select('id,status,cover_url,category_id,related_titles,article_translations(*)').eq('id', p.id).maybeSingle();
     if (!a) return { ok: false, message: 'Artigo não encontrado.' };
     if (a.status !== 'draft') return { ok: false, message: 'Só rascunhos podem ser corrigidos automaticamente.' };
-    const origin = ((a.related_titles ?? []) as { type?: string; tmdbId?: number; format?: string; ai?: boolean }[]).find((r) => r.ai);
+    const origin = ((a.related_titles ?? []) as { type?: string; tmdbId?: number; format?: string; targetWords?: number; ai?: boolean }[]).find((r) => r.ai);
     const tr = (a.article_translations as Record<string, string | null>[]).find((x) => x.locale === p.locale);
     if (!origin || !tr || !tr.focus_keyword) return { ok: false, message: 'Este artigo não foi gerado por IA (ou falta a palavra-chave).' };
     const format = (ARTICLE_FORMATS as readonly string[]).includes(origin.format ?? '') ? (origin.format as ArticleFormat) : 'review';
@@ -451,7 +454,7 @@ export async function repairAiArticleAction(input: unknown): Promise<ActionState
       coverAlt: tr.cover_alt ?? '', tags: [], body: tr.body_markdown ?? '', slug: tr.slug ?? '', focusKeyword: tr.focus_keyword,
       coverUrl: a.cover_url as string | null, categorySlug: null,
     };
-    const opts = writerOpts({ focusKeyword: tr.focus_keyword, format, locale: p.locale }, cats.options);
+    const opts = writerOpts({ focusKeyword: tr.focus_keyword, format, locale: p.locale, targetWords: origin.targetWords }, cats.options);
     const r = await repairArticleDraft(current, facts, opts, generateJson);
     if (!r.model) return { ok: true, message: r.failed.length ? 'A IA não conseguiu melhorar; ajuste manualmente.' : 'Já cumpre o checklist.', data: { score: r.score, failed: r.failed.map((c) => c.id) } };
     await withAdmin('article.ai_repair', { type: 'article', id: p.id }, async (sb) => {
@@ -476,6 +479,7 @@ export async function generateAiArticleAction(_: ActionState, form: FormData): P
   try {
     const p = aiArticleSchema.parse({
       type: form.get('type'), tmdbId: form.get('tmdbId'), focusKeyword: form.get('focusKeyword'), format: form.get('format'), locale: form.get('locale'),
+      targetWords: form.get('targetWords') ?? undefined,
     });
     const pre = await aiPreflight();
     if ('error' in pre) return { ok: false, message: pre.error };

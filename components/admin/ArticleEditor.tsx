@@ -3,6 +3,7 @@ import { useActionState, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { previewMarkdownAction, saveArticleAction } from '@/features/admin/actions';
 import { SEOEditor } from './SEOEditor';
+import { wordCount } from '@/lib/seo/score';
 
 export interface ArticleEditorData {
   id: string; locale: 'pt-BR' | 'en-US'; title: string; slug: string; excerpt: string; body: string; coverUrl: string; coverAlt: string;
@@ -14,6 +15,7 @@ export interface ArticleEditorData {
 export function ArticleEditor({ data, categories, readOnly, siteUrl }: { data: ArticleEditorData; categories: { id: number; name_pt: string }[]; readOnly: boolean; siteUrl: string }) {
   const [state, action, pending] = useActionState(saveArticleAction, null);
   const [body, setBody] = useState(data.body);
+  const words = wordCount(body);
   const [preview, setPreview] = useState(false);
   const [html, setHtml] = useState('');
   const [, startPreview] = useTransition();
@@ -46,7 +48,12 @@ export function ArticleEditor({ data, categories, readOnly, siteUrl }: { data: A
         </div>
         <div>
           <div className="mb-1 flex items-center justify-between text-sm">
-            <span className="font-semibold">Conteúdo (Markdown)</span>
+            <span className="font-semibold">
+              Conteúdo (Markdown){' '}
+              <span className={`font-normal ${words >= 800 ? 'text-green-400' : words >= 300 ? 'text-yellow-300' : 'text-red-400'}`}>
+                · {words.toLocaleString('pt-BR')} palavras
+              </span>
+            </span>
             <button type="button" className="underline" onClick={() => { if (!preview) startPreview(async () => setHtml(await previewMarkdownAction(body))); setPreview((p) => !p); }}>{preview ? 'Editar' : 'Pré-visualizar'}</button>
           </div>
           {preview ? (

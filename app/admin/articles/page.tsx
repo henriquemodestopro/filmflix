@@ -7,7 +7,7 @@ import { isAiConfigured } from '@/services/ai/llm';
 import { isDensityOk, keywordStats } from '@/services/ai/article-writer';
 import { catalogSource, serverEnv } from '@/lib/env.server';
 import { publicEnv } from '@/lib/env';
-import { countLinks, seoScore } from '@/lib/seo/score';
+import { countLinks, seoScore, wordCount } from '@/lib/seo/score';
 import { getCatalog } from '@/services/catalog';
 import { REGIONS } from '@/config/regions';
 import { DEFAULT_AUTHOR_NAME } from '@/config/authors';
@@ -56,6 +56,7 @@ export default async function ArticlesAdmin() {
       status: a.status,
       category: a.article_categories?.name_pt ?? null,
       author: a.author_name ?? 'FilmFlix',
+      words: wordCount(body),
       score,
       densityPct: kw ? keywordStats(body, kw).density * 100 : null,
       densityOk: Boolean(kw) && a.article_translations.every((t) => t.focus_keyword && isDensityOk(t.body_markdown ?? '', t.focus_keyword)),

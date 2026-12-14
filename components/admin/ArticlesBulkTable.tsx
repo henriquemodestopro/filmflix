@@ -12,6 +12,8 @@ export interface ArticleRow {
   status: string;
   category: string | null;
   author: string;
+  /** Palavras no corpo do artigo. */
+  words: number;
   score: number | null;
   densityPct: number | null;
   densityOk: boolean;
@@ -145,7 +147,7 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
                     onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} />
                 )}
               </th>
-              <th className="p-3">Título</th><th className="p-3">Autor</th><th className="p-3">Categoria</th><th className="p-3">SEO</th><th className="p-3">Densidade</th>
+              <th className="p-3">Título</th><th className="p-3">Autor</th><th className="p-3">Categoria</th><th className="p-3">SEO</th><th className="p-3">Palavras</th><th className="p-3">Densidade</th>
               <th className="p-3">Status</th><th className="p-3">Publicado/Agendado</th><th className="p-3" />
             </tr>
           </thead>
@@ -161,6 +163,7 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
                 <td className="p-3">{r.author}</td>
                 <td className="p-3">{r.category ?? <span className="text-muted">—</span>}</td>
                 <td className={`p-3 font-semibold ${r.score == null ? '' : r.score >= 80 ? 'text-green-400' : r.score >= 50 ? 'text-yellow-300' : 'text-red-400'}`}>{r.score ?? '—'}</td>
+                <td className={`p-3 ${r.words >= 800 ? 'text-green-400' : r.words >= 300 ? 'text-yellow-300' : 'text-red-400'}`} title="Recomendado: 800 ou mais">{r.words.toLocaleString('pt-BR')}</td>
                 <td className={`p-3 ${r.densityOk ? 'text-green-400' : 'text-red-400'}`}>{r.densityPct == null ? '—' : `${r.densityPct.toFixed(2)}%`}</td>
                 <td className="p-3">{STATUS[r.status] ?? r.status}</td>
                 <td className="p-3">{r.when?.slice(0, 16).replace('T', ' ') ?? '—'}</td>
@@ -172,7 +175,7 @@ export function ArticlesBulkTable({ rows, readOnly, cronReady, authors, defaultA
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={9} className="p-6 text-center text-muted">Nenhum artigo ainda.</td></tr>}
+            {!rows.length && <tr><td colSpan={10} className="p-6 text-center text-muted">Nenhum artigo ainda.</td></tr>}
           </tbody>
         </table>
       </div>

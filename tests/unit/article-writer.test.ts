@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, isDensityOk, keywordStats, pickCategory, writeArticleDraft,
+  buildArticleFacts, buildPrompt, buildRepairPrompt, evaluateDraft, finalizeDraft, insertSections, expansionRounds, isDensityOk, keywordStats, pickCategory, timeBudgetFor, wordPlan, writeArticleDraft,
 } from '@/services/ai/article-writer';
 import { parseJsonLoose } from '@/services/ai/llm';
 import type { TitleDetails } from '@/types/catalog';
@@ -106,7 +106,7 @@ describe('rascunhos de artigos com IA', () => {
   it('não pede correção sem tempo restante', async () => {
     let t = 0;
     let n = 0;
-    const llm = async () => { n++; t += 20_000; return { model: 'fake', json: { title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) } }; };
+    const llm = async () => { n++; t += 65_000; /* orçamento padrão (1.500 palavras): 70 s */ return { model: 'fake', json: { title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(80) } }; };
     const r = await writeArticleDraft(facts, opts, llm, () => t);
     expect(n).toBe(1);
     expect(r.failed.length).toBeGreaterThan(0);
@@ -142,6 +142,59 @@ describe('rascunhos de artigos com IA', () => {
     const { failed } = evaluateDraft(d, opts.siteHost);
     expect(failed.map((c) => c.id)).toContain('kw-density');
     expect(buildRepairPrompt(d, failed, 'pt-BR')).toMatch(/use-a \d+–\d+ vezes/);
+  });
+
+  it('tamanho escolhido: prompt pede a faixa certa e o checklist cobra o mínimo', () => {
+    const p = buildPrompt(facts, { ...opts, targetWords: 1500 });
+    expect(p.system).toContain('1500 a 1875 palavras (OBRIGATÓRIO: no mínimo 1500)');
+    expect(p.system).toContain('7 seções ## de cerca de 171 palavras');
+    expect(p.system).toMatch(/entre 12 e 21 vezes/);
+    const short = finalizeDraft({ title: 'Interestelar', metaTitle: '', metaDescription: '', excerpt: '', coverAlt: '', tags: [], body: 'texto '.repeat(900) }, facts, opts);
+    expect(evaluateDraft(short, opts.siteHost, 1500).failed.map((c) => c.id)).toContain('word-target');
+    expect(evaluateDraft(short, opts.siteHost, 800).failed.map((c) => c.id)).not.toContain('word-target');
+    expect(wordPlan(100).target).toBe(300);
+    expect(timeBudgetFor(2000)).toBeGreaterThan(timeBudgetFor(1000));
+  });
+
+  it('artigo curto é ampliado com seções novas antes do FAQ', async () => {
+    const short = `Resenha de interestelar.\n\n## Sobre\n\n${'texto '.repeat(500)}\n\n## Perguntas frequentes\n\n### Onde?\nNo Max.`;
+    const calls: string[] = [];
+    const llm = async (p: { system: string; user: string }) => {
+      calls.push(p.system.slice(0, 30));
+      if (calls.length === 1) return { model: 'fake', json: { title: 'Interestelar', metaTitle: 'Onde assistir interestelar online hoje', metaDescription: 'x'.repeat(130), excerpt: '', coverAlt: 'x', tags: [], body: short } };
+      return { model: 'fake-expand', json: { sections: `## Para quem é\n\n${'novo '.repeat(500)}` } };
+    };
+    const r = await writeArticleDraft(facts, { ...opts, targetWords: 1000 }, llm);
+    expect(r.draft.body.indexOf('## Para quem é')).toBeLessThan(r.draft.body.indexOf('## Perguntas frequentes'));
+    expect(r.failed.map((c) => c.id)).not.toContain('word-target');
+    expect(r.model).toBe('fake-expand');
+  });
+
+  it('3.500 palavras: escreve em partes (1ª parte até 1.800, depois blocos de seções)', async () => {
+    expect(expansionRounds(800)).toBe(2);
+    expect(expansionRounds(3500)).toBe(4);
+    expect(timeBudgetFor(3500)).toBe(170_000);
+    const prompts: string[] = [];
+    const llm = async (p: { system: string; user: string }) => {
+      prompts.push(p.system + p.user);
+      if (prompts.length === 1) return { model: 'fake', json: { title: 'Interestelar', metaTitle: 'Onde assistir interestelar online hoje', metaDescription: 'x'.repeat(130), excerpt: '', coverAlt: 'x', tags: [], body: `Resenha de interestelar.\n\n## Sobre\n\n${'texto '.repeat(1700)}\n\n## Perguntas frequentes\n\n### Onde?\nNo Max.` } };
+      return { model: 'fake-expand', json: { sections: `## Parte ${prompts.length}\n\n${'novo '.repeat(1000)}` } };
+    };
+    const r = await writeArticleDraft(facts, { ...opts, targetWords: 3500 }, llm);
+    expect(prompts[0]).toContain('1800 a 2250 palavras');
+    expect(prompts[1]).toContain('Escreva 1400 a 1550 palavras');
+    expect(prompts.filter((p) => p.includes('amplia')).length).toBe(2);
+    expect(r.failed.map((c) => c.id)).not.toContain('word-target');
+  });
+
+  it('insere seções antes do veredito quando houver', () => {
+    const body = 'Intro.\n\n## Sobre\n\nx\n\n## Veredito final\n\ny\n\n## Perguntas frequentes\n\nz';
+    const out = insertSections(body, '## Para quem é\n\nnovo');
+    expect(out.indexOf('## Para quem é')).toBeLessThan(out.indexOf('## Veredito final'));
+  });
+
+  it('insere seções antes da fonte quando não há FAQ', () => {
+    expect(insertSections('Texto.\n\n*Fonte dos dados: TMDB*', '## Nova\n\nconteúdo')).toBe('Texto.\n\n## Nova\n\nconteúdo\n\n*Fonte dos dados: TMDB*');
   });
 
   it('aceita JSON com cercas de código', () => {

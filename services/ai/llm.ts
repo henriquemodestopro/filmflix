@@ -38,7 +38,26 @@ export function parseJsonLoose(text: string): unknown {
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Groq com uma nova tentativa quando o limite por minuto do plano gratuito (8.000 tokens)
+ * pede para esperar poucos segundos — melhor esperar do que cair na reserva, mais lenta.
+ */
 async function callGroq(p: LlmPrompt): Promise<LlmResult> {
+  const started = Date.now();
+  try {
+    return await callGroqOnce(p);
+  } catch (e) {
+    const wait = (e as { retryAfterMs?: number }).retryAfterMs;
+    const left = (p.timeoutMs ?? 25_000) - (Date.now() - started);
+    if (wait == null || wait > 30_000 || wait + 10_000 > left) throw e;
+    await sleep(wait + 500);
+    return callGroqOnce({ ...p, timeoutMs: left - wait });
+  }
+}
+
+async function callGroqOnce(p: LlmPrompt): Promise<LlmResult> {
   const model = serverEnv.groqModel;
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -51,10 +70,20 @@ async function callGroq(p: LlmPrompt): Promise<LlmResult> {
       ],
       response_format: { type: 'json_object' },
       temperature: 0.7,
+      max_completion_tokens: 6000,
+      // Modelos de raciocínio (gpt-oss): raciocínio curto = resposta bem mais rápida, sobra tempo para o texto.
+      ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
     }),
     signal: AbortSignal.timeout(p.timeoutMs ?? 25_000),
   });
-  if (!res.ok) throw new Error(`Groq ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`Groq ${res.status}`) as Error & { retryAfterMs?: number };
+    if (res.status === 429) {
+      const ra = Number(res.headers.get('retry-after'));
+      err.retryAfterMs = Number.isFinite(ra) && ra > 0 ? ra * 1000 : 15_000;
+    }
+    throw err;
+  }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return { model: `groq/${model}`, json: parseJsonLoose(data.choices?.[0]?.message?.content ?? '') };
 }

@@ -3,7 +3,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Layers } from 'lucide-react';
 import { generateAiBatchItemAction, planAiBatchAction, repairAiArticleAction } from '@/features/admin/actions';
-import { ARTICLE_FORMATS, FORMAT_LABELS, type ArticleFormat } from '@/services/ai/article-formats';
+import { ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, FORMAT_LABELS, type ArticleFormat } from '@/services/ai/article-formats';
+import { WordTargetSelect } from './WordTargetSelect';
 import type { BatchItem } from '@/services/ai/batch-plan';
 
 type Genre = { id: number; name: string };
@@ -24,6 +25,7 @@ export function AiBatchGenerator({ configured, genres }: { configured: boolean; 
   const [yearsBack, setYearsBack] = useState(3);
   const [format, setFormat] = useState<ArticleFormat>('review');
   const [locale, setLocale] = useState<'pt-BR' | 'en-US'>('pt-BR');
+  const [targetWords, setTargetWords] = useState<number>(DEFAULT_TARGET_WORDS);
   const [planning, setPlanning] = useState(false);
   const [planMsg, setPlanMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [items, setItems] = useState<BatchItem[]>([]);
@@ -58,7 +60,7 @@ export function AiBatchGenerator({ configured, genres }: { configured: boolean; 
       const k = key(item);
       if (status[k]?.state === 'ok') continue;
       setStatus((s) => ({ ...s, [k]: { state: 'running' } }));
-      const payload = { type: item.type, tmdbId: item.tmdbId, focusKeyword: item.focusKeyword, format, locale };
+      const payload = { type: item.type, tmdbId: item.tmdbId, focusKeyword: item.focusKeyword, format, locale, targetWords };
       let r = await generateAiBatchItemAction(payload).catch(() => null);
       // IA ocupada ou limite por minuto: espera e tenta mais uma vez.
       if (!r?.ok && !stopRef.current && /Nenhuma IA respondeu|429|Limite/i.test(r?.message ?? 'falha de rede')) {
@@ -118,11 +120,12 @@ export function AiBatchGenerator({ configured, genres }: { configured: boolean; 
               <option value="pt-BR">Português — /br</option><option value="en-US">English — /us</option>
             </select>
           </label>
-          <label className="block text-sm md:col-span-4"><span className="mb-1 block font-semibold">Tipo de artigo</span>
+          <label className="block text-sm md:col-span-2"><span className="mb-1 block font-semibold">Tipo de artigo</span>
             <select className="input" value={format} onChange={(e) => setFormat(e.target.value as ArticleFormat)}>
               {ARTICLE_FORMATS.map((f) => <option key={f} value={f}>{FORMAT_LABELS[f]}</option>)}
             </select>
           </label>
+          <WordTargetSelect value={targetWords} onChange={setTargetWords} className="md:col-span-2" />
         </div>
         <div>
           <p className="mb-2 text-sm font-semibold">Gêneros <span className="font-normal text-muted">({selected.length} de até 10)</span></p>

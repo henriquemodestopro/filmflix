@@ -2,7 +2,8 @@
 import { useActionState, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { generateAiArticleAction, searchTmdbAction } from '@/features/admin/actions';
-import { ARTICLE_FORMATS, FORMAT_LABELS, suggestKeyword, type ArticleFormat } from '@/services/ai/article-formats';
+import { ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, FORMAT_LABELS, suggestKeyword, type ArticleFormat } from '@/services/ai/article-formats';
+import { WordTargetSelect } from './WordTargetSelect';
 
 type Hit = { id: number; type: 'movie' | 'tv'; title: string; year: number | null };
 
@@ -17,6 +18,7 @@ export function AiArticleGenerator({ configured }: { configured: boolean }) {
   const [format, setFormat] = useState<ArticleFormat>('review');
   const [keyword, setKeyword] = useState('');
   const [locale, setLocale] = useState<'pt-BR' | 'en-US'>('pt-BR');
+  const [targetWords, setTargetWords] = useState<number>(DEFAULT_TARGET_WORDS);
 
   const pick = (h: Hit, f = format, l = locale) => {
     setPicked(h);
@@ -81,9 +83,10 @@ export function AiArticleGenerator({ configured }: { configured: boolean }) {
                 <option value="en-US">English (US) — /us</option>
               </select>
             </label>
+            <WordTargetSelect name="targetWords" value={targetWords} onChange={setTargetWords} className="md:col-span-2" />
           </fieldset>
           <button type="submit" className="btn btn-primary" disabled={generating || !configured}>
-            {generating ? 'Escrevendo o artigo… (até 30 s)' : `Gerar rascunho sobre "${picked.title}"`}
+            {generating ? `Escrevendo o artigo… (até ${targetWords >= 3500 ? '3 min' : targetWords >= 2500 ? '2 min' : targetWords >= 1500 ? '1 min' : '45 s'})` : `Gerar rascunho sobre "${picked.title}"`}
           </button>
           {gen && !gen.ok && <p role="alert" className="text-sm text-red-400">{gen.message}</p>}
         </form>

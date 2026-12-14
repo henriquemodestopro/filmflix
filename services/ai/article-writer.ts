@@ -14,11 +14,11 @@ import type { RegionKey } from '@/config/regions';
 import type { MediaType, Monetization, TitleDetails } from '@/types/catalog';
 import type { OffersResult } from '@/types/streaming';
 import { normalizeText, slugify, truncate } from '@/utils/text';
-import type { LlmClient } from './llm';
+import type { LlmClient, LlmResult } from './llm';
 
-import { ARTICLE_FORMATS, type ArticleFormat } from './article-formats';
+import { ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, type ArticleFormat } from './article-formats';
 
-export { ARTICLE_FORMATS, type ArticleFormat };
+export { ARTICLE_FORMATS, DEFAULT_TARGET_WORDS, type ArticleFormat };
 export type ArticleLocale = 'pt-BR' | 'en-US';
 
 const MONETIZATION_LABEL: Record<ArticleLocale, Record<Monetization, string>> = {
@@ -172,8 +172,24 @@ export function isDensityOk(body: string, keyword: string): boolean {
   return density > DENSITY_MIN && density < DENSITY_MAX;
 }
 
-export function buildPrompt(facts: ArticleFacts, opts: { focusKeyword: string; format: ArticleFormat; locale: ArticleLocale; siteName: string; categories?: CategoryOption[] }) {
+/**
+ * Plano de tamanho a partir da meta de palavras escolhida no painel:
+ * faixa aceita (−10% / +15%) e quantas vezes usar a palavra-chave (~0,8%–1,4%, longe do limite de 3%).
+ */
+export function wordPlan(targetWords = DEFAULT_TARGET_WORDS) {
+  const target = Math.min(4000, Math.max(300, Math.round(targetWords)));
+  const kwMin = Math.max(4, Math.ceil(target * 0.008));
+  // Os modelos costumam escrever MENOS que o pedido: pedimos de 100% a 125% da meta e aceitamos a partir de 90%.
+  const sections = Math.min(16, Math.max(3, Math.round(target / 220)));
+  return {
+    target, min: Math.round(target * 0.9), max: Math.round(target * 1.15), askMin: target, askMax: Math.round(target * 1.25),
+    sections, perSection: Math.round((target * 0.8) / sections), kwMin, kwMax: Math.max(kwMin + 3, Math.floor(target * 0.014)),
+  };
+}
+
+export function buildPrompt(facts: ArticleFacts, opts: { focusKeyword: string; format: ArticleFormat; locale: ArticleLocale; siteName: string; categories?: CategoryOption[]; targetWords?: number }) {
   const pt = opts.locale === 'pt-BR';
+  const w = wordPlan(opts.targetWords);
   const cats = (opts.categories ?? []).map((c) => `${c.slug} (${c.name})`).join(', ');
   const catRule = cats
     ? pt
@@ -185,9 +201,9 @@ export function buildPrompt(facts: ArticleFacts, opts: { focusKeyword: string; f
 REGRAS OBRIGATÓRIAS:
 1. Use SOMENTE os fatos do JSON FATOS. Não invente datas, prêmios, bilheteria, preços, curiosidades, citações, plataformas ou spoilers. Se um dado não existe nos fatos, não mencione.
 2. Disponibilidade muda: cite a data da consulta ("availabilityCheckedAt") ao falar de onde assistir. Nunca cite preços.
-3. Palavra-chave principal: "${opts.focusKeyword}". Use-a EXATAMENTE (mesmas palavras, na mesma ordem) no "metaTitle", na "metaDescription", na PRIMEIRA frase do corpo e no total entre 7 e 12 vezes no corpo (densidade de ~0,8% a 1,5%), distribuída de forma natural (subtítulos, introdução, conclusão e perguntas frequentes). Nunca repita de forma forçada: excesso de palavra-chave viola as políticas do Google e do AdSense.
+3. Palavra-chave principal: "${opts.focusKeyword}". Use-a EXATAMENTE (mesmas palavras, na mesma ordem) no "metaTitle", na "metaDescription", na PRIMEIRA frase do corpo e no total entre ${w.kwMin} e ${w.kwMax} vezes no corpo (densidade de ~0,8% a 1,4%), distribuída de forma natural (subtítulos, introdução, conclusão e perguntas frequentes). Nunca repita de forma forçada: excesso de palavra-chave viola as políticas do Google e do AdSense.
 4. Escreva nomes de filmes, séries, pessoas e plataformas com as iniciais maiúsculas corretas (ex.: "Interestelar", "Netflix"), mesmo que a palavra-chave esteja em minúsculas. "metaTitle": entre 35 e 58 caracteres, contendo a palavra-chave. "metaDescription": entre 125 e 155 caracteres, contendo a palavra-chave, convidando ao clique.
-5. "body" em Markdown, com 700 a 1000 palavras, parágrafos curtos, subtítulos ## e ### (nunca # — o título já é o H1).
+5. "body" em Markdown, com ${w.askMin} a ${w.askMax} palavras (OBRIGATÓRIO: no mínimo ${w.askMin}), organizado em ${w.sections} seções ## de cerca de ${w.perSection} palavras cada, mais introdução e perguntas frequentes, parágrafos curtos, subtítulos ## e ### (nunca # — o título já é o H1). Alcance o tamanho com conteúdo útil tirado dos fatos (contexto do gênero, para quem é indicado, análise do elenco e da proposta, perguntas frequentes), nunca com enrolação, repetição ou dados inventados.
 6. No corpo, inclua o link interno [${facts.title}](${facts.links.titlePage}) e um link externo de fonte: [TMDB](${facts.links.source}). Links internos extras só podem ser os de "similar".
 7. "title": título do artigo (H1), atrativo, com a palavra-chave. "excerpt": resumo de 1–2 frases (máx. 300 caracteres). "coverAlt": texto alternativo descritivo da imagem de capa (do título). "tags": 3 a 6 tags curtas.${catRule}
 Responda APENAS com JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"category":"","body":""}`
@@ -195,9 +211,9 @@ Responda APENAS com JSON: {"title":"","metaTitle":"","metaDescription":"","excer
 MANDATORY RULES:
 1. Use ONLY the facts in the FACTS JSON. Do not invent dates, awards, box office, prices, trivia, quotes, platforms or spoilers. If a fact is missing, do not mention it.
 2. Availability changes: cite the check date ("availabilityCheckedAt") when discussing where to watch. Never mention prices.
-3. Focus keyword: "${opts.focusKeyword}". Use it VERBATIM (same words, same order) in "metaTitle", "metaDescription", the FIRST sentence of the body and 7–12 times in total in the body (density ~0.8%–1.5%), spread naturally (headings, intro, conclusion, FAQ). Never stuff it: keyword stuffing violates Google and AdSense policies.
+3. Focus keyword: "${opts.focusKeyword}". Use it VERBATIM (same words, same order) in "metaTitle", "metaDescription", the FIRST sentence of the body and ${w.kwMin}–${w.kwMax} times in total in the body (density ~0.8%–1.4%), spread naturally (headings, intro, conclusion, FAQ). Never stuff it: keyword stuffing violates Google and AdSense policies.
 4. Capitalize titles, people and services properly (e.g. "Interstellar", "Netflix") even if the keyword is lowercase. "metaTitle": 35–58 characters with the keyword. "metaDescription": 125–155 characters with the keyword, inviting the click.
-5. "body" in Markdown, 700–1000 words, short paragraphs, ## and ### headings (never # — the title is the H1).
+5. "body" in Markdown, ${w.askMin}–${w.askMax} words (REQUIRED: at least ${w.askMin}), organized in ${w.sections} ## sections of about ${w.perSection} words each, plus an intro and an FAQ, short paragraphs, ## and ### headings (never # — the title is the H1). Reach the length with useful content drawn from the facts (genre context, who it is for, cast and premise analysis, FAQ), never with filler, repetition or invented data.
 6. In the body include the internal link [${facts.title}](${facts.links.titlePage}) and an external source link: [TMDB](${facts.links.source}). Extra internal links may only be the ones in "similar".
 7. "title": article H1 with the keyword. "excerpt": 1–2 sentence summary (max 300 chars). "coverAlt": descriptive alt text for the cover image. "tags": 3–6 short tags.${catRule}
 Reply ONLY with JSON: {"title":"","metaTitle":"","metaDescription":"","excerpt":"","coverAlt":"","tags":[],"category":"","body":""}`;
@@ -263,7 +279,7 @@ export function finalizeDraft(
   };
 }
 
-export function evaluateDraft(draft: AiArticleDraft, siteHost: string): { score: number; failed: SeoCheck[] } {
+export function evaluateDraft(draft: AiArticleDraft, siteHost: string, targetWords?: number): { score: number; failed: SeoCheck[] } {
   const links = countLinks(draft.body, siteHost);
   const input = {
     metaTitle: draft.metaTitle,
@@ -277,23 +293,40 @@ export function evaluateDraft(draft: AiArticleDraft, siteHost: string): { score:
     externalLinks: links.external,
     noindex: false,
   };
-  return { score: seoScore(input), failed: seoChecks(input).filter((c) => !c.ok && c.id !== 'indexable') };
+  const failed = seoChecks(input).filter((c) => !c.ok && c.id !== 'indexable');
+  // Tamanho escolhido no painel: aceita a partir de 90% da meta (sem peso na nota de SEO).
+  if (targetWords) {
+    const plan = wordPlan(targetWords);
+    const words = wordCount(draft.body);
+    if (words < plan.min) {
+      failed.push({
+        id: 'word-target', ok: false, weight: 0,
+        message: { 'pt-BR': `Corpo com pelo menos ${plan.min} palavras (meta ${plan.target}; hoje ${words})`, 'en-US': `Body with at least ${plan.min} words (target ${plan.target}; now ${words})` },
+      });
+    }
+  }
+  return { score: seoScore(input), failed };
 }
 
 /** Mensagem objetiva para a IA corrigir o que falhou, com os números atuais. */
 export function buildRepairPrompt(draft: AiArticleDraft, failed: SeoCheck[], locale: ArticleLocale): string {
   const { hits, words, density } = keywordStats(draft.body, draft.focusKeyword);
-  const target = `${Math.max(3, Math.ceil(words * 0.008))}–${Math.max(4, Math.floor(words * 0.015))}`;
+  const target = `${Math.max(3, Math.ceil(words * 0.008))}–${Math.max(4, Math.floor(words * 0.014))}`;
   const pt = locale === 'pt-BR';
   const pct = (density * 100).toFixed(2);
   const stats = pt
     ? `Situação atual: metaTitle ${draft.metaTitle.length} caracteres; metaDescription ${draft.metaDescription.length} caracteres; corpo ${words} palavras; a palavra-chave exata "${draft.focusKeyword}" aparece ${hits} vez(es) (densidade ${pct}%). Para ${words} palavras, use-a ${target} vezes.`
     : `Current state: metaTitle ${draft.metaTitle.length} chars; metaDescription ${draft.metaDescription.length} chars; body ${words} words; the exact keyword "${draft.focusKeyword}" appears ${hits} time(s) (density ${pct}%). For ${words} words, use it ${target} times.`;
   const list = failed.map((c) => `- ${c.message[locale]}`).join('\n');
+  const grow = failed.find((c) => c.id === 'word-target')
+    ? pt
+      ? '\nO corpo está CURTO: mantenha todo o texto atual e ACRESCENTE conteúdo útil baseado nos fatos (aprofunde cada seção, inclua mais perguntas frequentes) até passar do mínimo de palavras indicado. Não repita frases.'
+      : '\nThe body is TOO SHORT: keep all current text and ADD useful content based on the facts (expand each section, add more FAQ entries) until it exceeds the minimum word count shown. Do not repeat sentences.'
+    : '';
   const json = { title: draft.title, metaTitle: draft.metaTitle, metaDescription: draft.metaDescription, excerpt: draft.excerpt, coverAlt: draft.coverAlt, tags: draft.tags, body: draft.body };
   return `${pt ? 'Corrija o artigo abaixo para cumprir estes itens do checklist de SEO, mantendo todas as regras e os mesmos fatos:' : 'Fix the article below to meet these SEO checklist items, keeping every rule and the same facts:'}
 ${list}
-${stats}
+${stats}${grow}
 
 ${JSON.stringify(json)}`;
 }
@@ -309,8 +342,83 @@ type WriterOpts = {
   siteName: string;
   siteHost: string;
   categories?: CategoryOption[];
+  /** Palavras desejadas no corpo (padrão 1.000). */
+  targetWords?: number;
   timeBudgetMs?: number;
 };
+
+/** Artigos maiores levam mais tempo para a IA escrever: 45 s até 1.000 palavras, +5 s a cada 100 acima (3.500 → 170 s). */
+export function timeBudgetFor(targetWords = DEFAULT_TARGET_WORDS): number {
+  return 45_000 + Math.max(0, wordPlan(targetWords).target - 1000) * 50;
+}
+
+/**
+ * A primeira resposta da IA tem limite de tamanho: textos longos são escritos em partes
+ * (até 1.800 palavras de uma vez e o resto em blocos de seções novas).
+ */
+export const FIRST_PASS_MAX_WORDS = 1800;
+const EXPAND_CHUNK_WORDS = 1300;
+
+/** Quantas rodadas de ampliação cabem para chegar à meta (800–1.800 → 2; 3.500 → 4). */
+export function expansionRounds(targetWords = DEFAULT_TARGET_WORDS): number {
+  const extra = wordPlan(targetWords).target - FIRST_PASS_MAX_WORDS;
+  return extra <= 0 ? 2 : Math.ceil(extra / EXPAND_CHUNK_WORDS) + 2;
+}
+
+/**
+ * Insere seções novas antes das perguntas frequentes (ou da linha de fonte), para o texto
+ * continuar com introdução → conteúdo → FAQ → fonte.
+ */
+export function insertSections(body: string, sections: string): string {
+  const extra = sections.replace(/^#\s+.*\n+/, '').trim();
+  if (!extra) return body;
+  const lines = body.split('\n');
+  // Entra antes do veredito/conclusão; se não houver, antes do FAQ; senão, antes da fonte.
+  const at = (re: RegExp) => lines.findIndex((l) => re.test(l.trim()));
+  const candidates = [
+    at(/^##\s+.*(veredito|conclus|verdict|conclusion|vale a pena\?|worth it)/i),
+    at(/^##\s+(perguntas frequentes|faq|frequently asked)/i),
+    at(/^\*?(fonte dos dados|data source)/i),
+  ];
+  const idx = candidates.find((i) => i >= 0) ?? -1;
+  if (idx < 0) return `${body.trim()}\n\n${extra}`;
+  return [...lines.slice(0, idx), extra, '', ...lines.slice(idx)].join('\n');
+}
+
+/**
+ * Amplia um texto curto pedindo SÓ seções novas (sem reenviar o artigo inteiro): gasta bem
+ * menos do limite por minuto do plano gratuito da IA do que uma reescrita completa.
+ */
+export async function expandArticleDraft(
+  draft: AiArticleDraft,
+  facts: ArticleFacts,
+  opts: WriterOpts,
+  llm: LlmClient,
+  timeoutMs: number,
+): Promise<{ draft: AiArticleDraft; model: string } | null> {
+  const plan = wordPlan(opts.targetWords);
+  const words = wordCount(draft.body);
+  const gap = plan.target - words;
+  if (gap < 80) return null;
+  // Um bloco por vez, para a resposta não ser cortada pelo limite de tamanho da IA.
+  const missing = Math.min(gap, EXPAND_CHUNK_WORDS);
+  const pt = opts.locale === 'pt-BR';
+  const headings = draft.body.split('\n').filter((l) => /^#{2,3}\s/.test(l)).join('\n');
+  const kwTimes = Math.max(1, Math.round(missing * 0.01));
+  const system = pt
+    ? `Você amplia artigos do site ${opts.siteName} (guia de filmes e séries) em português do Brasil. Use SOMENTE os fatos do JSON FATOS: não invente datas, prêmios, bilheteria, preços, curiosidades, citações nem spoilers. Escreva seções NOVAS (## ou ###) que não repitam os subtítulos existentes: por exemplo contexto do gênero, para quem é indicado, análise da proposta e do elenco, comparações com o tom de outros títulos do gênero, dicas para assistir. NÃO escreva conclusão, veredito nem perguntas frequentes, e não use palavras como "adicional", "ampliada" ou "mais" nos subtítulos (as seções entram no meio do artigo). Use a palavra-chave exata "${opts.focusKeyword}" ${kwTimes} vez(es), de forma natural. Responda APENAS com JSON: {"sections":"<markdown>"}`
+    : `You expand articles for ${opts.siteName} (a movie and TV guide) in US English. Use ONLY the facts in the FACTS JSON: do not invent dates, awards, box office, prices, trivia, quotes or spoilers. Write NEW sections (## or ###) that do not repeat the existing headings: e.g. genre context, who it is for, premise and cast analysis, tone compared with the genre, viewing tips. Do NOT write a conclusion, verdict or FAQ section, and do not use words like "additional", "extended" or "more" in headings (the sections go into the middle of the article). Use the exact keyword "${opts.focusKeyword}" ${kwTimes} time(s), naturally. Reply ONLY with JSON: {"sections":"<markdown>"}`;
+  const user = `${pt ? `Escreva ${missing + 100} a ${missing + 250} palavras de seções novas.` : `Write ${missing + 100}–${missing + 250} words of new sections.`}
+${pt ? 'SUBTÍTULOS EXISTENTES' : 'EXISTING HEADINGS'}:
+${headings || '-'}
+
+${pt ? 'FATOS' : 'FACTS'}:
+${JSON.stringify({ ...facts, similar: facts.similar.slice(0, 4), cover: undefined })}`;
+  const r = await llm({ system, user, timeoutMs });
+  const sections = z.object({ sections: z.string().min(50).max(60_000) }).safeParse(r.json);
+  if (!sections.success) return null;
+  return { draft: { ...draft, body: insertSections(draft.body, sections.data.sections) }, model: r.model };
+}
 
 /** Uma rodada de correção pela IA; devolve a versão melhor (nunca piora a pontuação). */
 export async function repairArticleDraft(
@@ -319,15 +427,34 @@ export async function repairArticleDraft(
   opts: WriterOpts,
   llm: LlmClient,
 ): Promise<{ draft: AiArticleDraft; score: number; failed: SeoCheck[]; model: string | null }> {
-  const before = evaluateDraft(draft, opts.siteHost);
+  let before = evaluateDraft(draft, opts.siteHost, opts.targetWords);
   if (!before.failed.length) return { draft, ...before, model: null };
+  // Curto demais: primeiro amplia com seções novas (barato); só depois a reescrita completa.
+  let grownModel: string | null = null;
+  // Até 2 blocos por clique (textos de 3.500 podem pedir um segundo clique).
+  for (let round = 0; round < 2 && before.failed.some((c) => c.id === 'word-target'); round++) {
+    const grown = await expandArticleDraft(draft, facts, opts, llm, opts.timeBudgetMs ?? timeBudgetFor(opts.targetWords)).catch(() => null);
+    if (!grown) break;
+    draft = grown.draft;
+    grownModel = grown.model;
+    before = evaluateDraft(draft, opts.siteHost, opts.targetWords);
+  }
+  if (grownModel && !before.failed.some((c) => c.id !== 'word-target')) return { draft, ...before, model: grownModel };
   const prompt = buildPrompt(facts, opts);
-  const r = await llm({ system: prompt.system, user: buildRepairPrompt(draft, before.failed, opts.locale), timeoutMs: opts.timeBudgetMs ?? 22_000 });
+  let r: LlmResult;
+  try {
+    r = await llm({ system: prompt.system, user: buildRepairPrompt(draft, before.failed, opts.locale), timeoutMs: opts.timeBudgetMs ?? timeBudgetFor(opts.targetWords) });
+  } catch (e) {
+    if (grownModel) return { draft, ...before, model: grownModel }; // fica com o texto ampliado
+    throw e;
+  }
   const fixed = finalizeDraft(r.json, facts, opts);
   // A categoria já escolhida é mantida se a correção não devolver uma.
   if (!fixed.categorySlug) fixed.categorySlug = draft.categorySlug;
-  const after = evaluateDraft(fixed, opts.siteHost);
-  return after.score >= before.score ? { draft: fixed, ...after, model: r.model } : { draft, ...before, model: null };
+  const after = evaluateDraft(fixed, opts.siteHost, opts.targetWords);
+  // Não aceita uma reescrita que encurte o texto abaixo do tamanho escolhido.
+  const lostLength = !before.failed.some((c) => c.id === 'word-target') && after.failed.some((c) => c.id === 'word-target');
+  return after.score >= before.score && !lostLength ? { draft: fixed, ...after, model: r.model } : { draft, ...before, model: grownModel };
 }
 
 /**
@@ -342,14 +469,32 @@ export async function writeArticleDraft(
   now: () => number = Date.now,
 ): Promise<{ draft: AiArticleDraft; score: number; failed: SeoCheck[]; model: string }> {
   const started = now();
-  const budget = opts.timeBudgetMs ?? 22_000;
-  const prompt = buildPrompt(facts, opts);
+  const budget = opts.timeBudgetMs ?? timeBudgetFor(opts.targetWords);
+  const target = wordPlan(opts.targetWords).target;
+  // Textos longos: a primeira parte tem no máximo 1.800 palavras; o resto vem nas ampliações.
+  const prompt = buildPrompt(facts, { ...opts, targetWords: Math.min(target, FIRST_PASS_MAX_WORDS) });
   const first = await llm({ ...prompt, timeoutMs: budget });
   let draft = finalizeDraft(first.json, facts, opts);
   let model = first.model;
-  let { score, failed } = evaluateDraft(draft, opts.siteHost);
+  let { score, failed } = evaluateDraft(draft, opts.siteHost, opts.targetWords);
+  // Texto curto para o tamanho escolhido: amplia com seções novas, um bloco por rodada.
+  const rounds = expansionRounds(opts.targetWords);
+  for (let round = 0; round < rounds && failed.some((c) => c.id === 'word-target'); round++) {
+    const left = budget - (now() - started);
+    if (left < 15_000) break;
+    try {
+      const grown = await expandArticleDraft(draft, facts, opts, llm, left - 5_000);
+      if (!grown) break;
+      draft = grown.draft;
+      model = grown.model;
+      ({ score, failed } = evaluateDraft(draft, opts.siteHost, opts.targetWords));
+    } catch {
+      break; // mantém o que já foi escrito; "Corrigir SEO com IA" pode tentar de novo depois
+    }
+  }
   const remaining = budget - (now() - started);
-  if (failed.length && remaining > 8_000) {
+  // Correção completa só para itens de SEO que não sejam o tamanho (a ampliação cuida dele).
+  if (failed.some((c) => c.id !== 'word-target') && remaining > 8_000) {
     try {
       const r = await repairArticleDraft(draft, facts, { ...opts, timeBudgetMs: remaining }, llm);
       ({ draft, score, failed } = r);
