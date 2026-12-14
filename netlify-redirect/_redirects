@@ -1,0 +1,5 @@
+# Mantém o arquivo de verificação do Google acessível (para a "Mudança de endereço" no Search Console).
+/googlef0b6af0946e471df.html  /googlef0b6af0946e471df.html  200
+
+# Todo o resto: 301 permanente para o mesmo caminho no domínio oficial.
+/*  https://filmflix.sbs/:splat  301!

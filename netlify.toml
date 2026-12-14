@@ -1,21 +1,18 @@
-# FilmFlix — configuração da Netlify (plano Free).
-# Next.js roda pelo adaptador oficial OpenNext (@netlify/plugin-nextjs): SSR, ISR,
-# rotas dinâmicas, Proxy/Middleware, next/image (Netlify Image CDN), headers e redirects do next.config.mjs.
-# Variáveis de ambiente: cadastre no painel (Project configuration → Environment variables),
-# NUNCA aqui — este arquivo vai para o GitHub. Ver docs/NETLIFY_DEPLOYMENT.md.
+# FilmFlix — a Netlify agora só REDIRECIONA para o domínio oficial (https://filmflix.sbs),
+# hospedado na Hostinger. Cada URL antiga vai, com 301 permanente, para o mesmo caminho no
+# domínio novo, para o Google transferir o que já indexou. A Hostinger não lê este arquivo.
+#
+# Para voltar a rodar o app completo na Netlify, restaure a versão anterior deste arquivo
+# (command "npm run build", publish ".next", plugin @netlify/plugin-nextjs, functions em netlify/functions).
 
 [build]
-  command = "npm run build"
-  publish = ".next"
+  command = "echo 'FilmFlix mudou para https://filmflix.sbs'"
+  publish = "netlify-redirect"
 
 [build.environment]
-  NODE_VERSION = "24"
-  NEXT_TELEMETRY_DISABLED = "1"
+  # Não aplica o adaptador do Next.js: este deploy é só de redirecionamento.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
 
-# Versão fixada em package.json (>= 5.16.6 contém correção de segurança para Middleware/Proxy).
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
-
+# Sem funções agendadas: a sincronização roda nos Cron Jobs da Hostinger.
 [functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
+  directory = "netlify-redirect/no-functions"

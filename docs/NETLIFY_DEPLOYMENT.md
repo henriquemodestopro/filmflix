@@ -1,3 +1,5 @@
+> **Desde 13/12/2026 a Netlify só redireciona (301) para https://filmflix.sbs**, hospedado na Hostinger (Node.js, build `npm run build:hostinger`, Cron Jobs da hospedagem). O `netlify.toml` publica a pasta `netlify-redirect/`. Para voltar a rodar o app na Netlify, restaure a versão anterior do `netlify.toml`.
+
 # Deploy na Netlify (plano Free)
 
 > ⛔ **Nada foi publicado.** Siga este guia somente quando decidir publicar.
